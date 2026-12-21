@@ -1,6 +1,6 @@
 {
   "name": "@office-core/exceljs",
-  "version": "5.0.1",
+  "version": "5.0.2",
   "description": "A modern, TypeScript-first ExcelJS alternative: API-compatible library to read, write, style and stream Excel (XLSX) and CSV files in Node.js.",
   "license": "MIT",
   "publishConfig": {
