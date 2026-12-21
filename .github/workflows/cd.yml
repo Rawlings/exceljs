@@ -45,7 +45,7 @@ jobs:
       - name: Build package
         run: npm run build
 
+      # Authenticates through npm trusted publishing (OIDC, see `id-token: write` above);
+      # no long-lived npm token is used.
       - name: Publish to npm
         run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
