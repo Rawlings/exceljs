@@ -1,4 +1,4 @@
-# @office-core/exceljs
+# @office-core/exceljs — a modern ExcelJS alternative
 
 [![npm version](https://img.shields.io/npm/v/@office-core/exceljs.svg?style=flat-square&color=cb3837&logo=npm)](https://www.npmjs.com/package/@office-core/exceljs)
 [![npm downloads](https://img.shields.io/npm/dm/@office-core/exceljs.svg?style=flat-square)](https://www.npmjs.com/package/@office-core/exceljs)
@@ -6,13 +6,43 @@
 [![Node Version](https://img.shields.io/badge/node-%3E%3D24.0.0-339933.svg?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
 
-A modern, high-performance evolution of ExcelJS published as [`@office-core/exceljs`](https://www.npmjs.com/package/@office-core/exceljs), carrying forward its battle-tested standard into contemporary Node.js and TypeScript environments.
+**The TypeScript-first ExcelJS alternative.** `@office-core/exceljs` is a modernized, actively maintained continuation of [ExcelJS](https://github.com/exceljs/exceljs) for reading, writing, styling and streaming Excel (`.xlsx`) and CSV files in Node.js. It keeps the ExcelJS public API, so existing ExcelJS code keeps working while you get strict types, native ES modules and a leaner dependency tree.
 
-- Preserves full public API parity across all workbook, worksheet, styling, and streaming operations.
-- Re-architected with strict TypeScript and modern runtime standards, eliminating legacy shims and loose typing.
-- Significantly leaner dependency footprint, powered by high-speed parsing and modern compression primitives.
-- Optimized for high-throughput data processing and low memory overhead during large streaming jobs.
-- Backed by rigorous parity verification and active maintenance for demanding production workloads.
+- **Same API as ExcelJS.** `Workbook`, `Worksheet`, `Row`, `Column`, `Cell`, `WorkbookWriter`, `WorkbookReader`, the enums and every public type follow the original ExcelJS contract, verified against the original library's own integration tests.
+- **Strict TypeScript, shipped in the box.** Written in strict TypeScript (ES2024) with bundled type declarations; no `@types/*` package needed.
+- **Native ES modules, CommonJS-friendly.** Published as ESM; `require()` also works on Node.js 24+.
+- **Lean dependencies.** Two runtime dependencies ([`fast-xml-parser`](https://www.npmjs.com/package/fast-xml-parser) and [`fflate`](https://www.npmjs.com/package/fflate)).
+- **Streaming reader and writer** for large workbooks (`ExcelJS.stream.xlsx.WorkbookWriter` / `WorkbookReader`).
+
+## Migrating from `exceljs`
+
+Swap the package; your code stays the same:
+
+```shell
+npm uninstall exceljs
+npm install @office-core/exceljs
+```
+
+```javascript
+// before
+const ExcelJS = require('exceljs');
+import ExcelJS from 'exceljs';
+
+// after
+const ExcelJS = require('@office-core/exceljs'); // Node.js 24+
+import ExcelJS from '@office-core/exceljs';
+import { Workbook, WorkbookWriter, WorkbookReader } from '@office-core/exceljs';
+```
+
+```javascript
+const workbook = new ExcelJS.Workbook();
+const sheet = workbook.addWorksheet('My Sheet');
+sheet.addRow(['Name', 'Score']);
+sheet.addRow(['Ada', 42]);
+await workbook.xlsx.writeFile('report.xlsx');
+```
+
+Requires Node.js 24 or newer.
 
 # Documentation Index
 

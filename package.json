@@ -1,7 +1,7 @@
 {
   "name": "@office-core/exceljs",
   "version": "5.0.1",
-  "description": "A modern, high-performance evolution of ExcelJS, carrying forward its battle-tested standard into contemporary Node.js and TypeScript environments.",
+  "description": "A modern, TypeScript-first ExcelJS alternative: API-compatible library to read, write, style and stream Excel (XLSX) and CSV files in Node.js.",
   "license": "MIT",
   "publishConfig": {
     "access": "public"
@@ -10,6 +10,26 @@
     "type": "git",
     "url": "https://github.com/Rawlings/exceljs.git"
   },
+  "homepage": "https://github.com/Rawlings/exceljs#readme",
+  "bugs": {
+    "url": "https://github.com/Rawlings/exceljs/issues"
+  },
+  "keywords": [
+    "exceljs",
+    "exceljs alternative",
+    "excel",
+    "xlsx",
+    "xlsx reader",
+    "xlsx writer",
+    "spreadsheet",
+    "csv",
+    "workbook",
+    "worksheet",
+    "streaming",
+    "typescript",
+    "esm",
+    "nodejs"
+  ],
   "engines": {
     "node": ">=24.0.0"
   },
