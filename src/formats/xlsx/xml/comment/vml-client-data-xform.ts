@@ -1,10 +1,10 @@
-import BaseXform from '../base-xform';
+import BaseXform from '../base-xform.js';
 
-import VmlAnchorXform from './vml-anchor-xform';
-import VmlProtectionXform from './style/vml-protection-xform';
-import VmlPositionXform from './style/vml-position-xform';
-import type XmlStream from '../../../../utils/stream/xml-stream';
-import type { SaxNode } from '../base-xform';
+import VmlAnchorXform from './vml-anchor-xform.js';
+import VmlProtectionXform from './style/vml-protection-xform.js';
+import VmlPositionXform from './style/vml-position-xform.js';
+import type XmlStream from '../../../../utils/stream/xml-stream.js';
+import type { SaxNode } from '../base-xform.js';
 
 const POSITION_TYPE = ['twoCells', 'oneCells', 'absolute'];
 
@@ -100,15 +100,13 @@ class VmlClientDataXform extends BaseXform {
   }
 
   normalizeModel() {
-    const hasMove = !!this.map['x:MoveWithCells'].model;
-    const hasSize = !!this.map['x:SizeWithCells'].model;
-    if (hasMove && hasSize) {
-      this.model.editAs = 'twoCells';
-    } else if (hasMove) {
-      this.model.editAs = 'oneCells';
-    } else {
-      this.model.editAs = 'absolute';
-    }
+    const position = Object.assign(
+      {},
+      this.map['x:MoveWithCells'].model,
+      this.map['x:SizeWithCells'].model,
+    );
+    const len = Object.keys(position).length;
+    this.model.editAs = POSITION_TYPE[len];
     this.model.anchor = this.map['x:Anchor'].text;
     this.model.protection.locked = this.map['x:Locked'].text;
     this.model.protection.lockText = this.map['x:LockText'].text;

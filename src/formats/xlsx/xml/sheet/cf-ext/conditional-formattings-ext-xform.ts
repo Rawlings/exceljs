@@ -1,10 +1,10 @@
-import CompositeXform from '../../composite-xform';
+import CompositeXform from '../../composite-xform.js';
 
-import CfRuleExtXform from './cf-rule-ext-xform';
+import CfRuleExtXform from './cf-rule-ext-xform.js';
 import ConditionalFormattingExtXform, {
   type ConditionalFormattingExtModel,
-} from './conditional-formatting-ext-xform';
-import type XmlStream from '../../../../../utils/stream/xml-stream';
+} from './conditional-formatting-ext-xform.js';
+import type XmlStream from '../../../../../utils/stream/xml-stream.js';
 
 export type ConditionalFormattingsExtModel = ConditionalFormattingExtModel[] & {
   hasExtContent?: boolean;

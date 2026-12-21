@@ -1,4 +1,4 @@
-import utils from '../helpers/utils';
+import utils from '../helpers/utils.js';
 
 const OPEN_ANGLE = '<';
 const CLOSE_ANGLE = '>';
@@ -101,7 +101,7 @@ class XmlStream {
       this.open = false;
     }
     this.leaf = false;
-    xml.push(utils.xmlEncodeText((text as { toString(): string }).toString()));
+    xml.push(utils.xmlEncode((text as { toString(): string }).toString()));
   }
 
   writeXml(xml: string): void {

@@ -1,5 +1,5 @@
-import parseSax from '../../../utils/helpers/parse-sax';
-import XmlStream from '../../../utils/stream/xml-stream';
+import parseSax from '../../../utils/helpers/parse-sax.js';
+import XmlStream from '../../../utils/stream/xml-stream.js';
 
 export interface SaxNode {
   name: string;

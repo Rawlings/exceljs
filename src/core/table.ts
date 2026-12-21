@@ -1,6 +1,6 @@
-import colCache from '../utils/data/col-cache';
-import type { WorksheetLike, CellLike } from './internal-types';
-import type { Style } from './cell';
+import colCache from '../utils/data/col-cache.js';
+import type { WorksheetLike, CellLike } from './internal-types.js';
+import type { Style } from './cell.js';
 
 export interface TableStyleProperties {
   theme?: string;
@@ -26,7 +26,7 @@ export interface TableColumnProperties {
     | 'var'
     | 'sum'
     | 'custom';
-  totalsRowFormula?: string;
+  totalsRowFormula?: string | null;
   totalsRowResult?: unknown;
   style?: Partial<Style>;
 }
@@ -118,7 +118,7 @@ class Column {
   get totalsRowFormula() {
     return this.column.totalsRowFormula;
   }
-  set totalsRowFormula(value: string | undefined) {
+  set totalsRowFormula(value: string | null | undefined) {
     this._set('totalsRowFormula', value);
   }
 }
@@ -135,13 +135,19 @@ function assignStyle(cell: CellLike, style: Partial<Style> | undefined) {
   }
 }
 
+// set a default only where the value is strictly undefined (null is kept as-is)
+function assign<T extends object, K extends keyof T>(target: T, name: K, dflt: T[K]) {
+  if (target[name] === undefined) {
+    target[name] = dflt;
+  }
+}
 export class Table {
   worksheet: WorksheetLike;
   // only assigned when a model is passed to the constructor — matches
   // original loose-typed behavior where callers are trusted to follow up
   // with `.model = ...` if they didn't pass one initially.
-  table!: TableProperties;
-  _cache: TableCacheState | undefined;
+  declare table: TableProperties;
+  declare _cache: TableCacheState | undefined;
 
   constructor(worksheet: WorksheetLike, table?: TableProperties) {
     this.worksheet = worksheet;
@@ -154,11 +160,10 @@ export class Table {
     }
   }
 
-  getFormula(column: TableColumnProperties): string | null {
+  getFormula(column: TableColumnProperties): string | null | undefined {
     // get the correct formula to apply to the totals row
     switch (column.totalsRowFunction) {
       case 'none':
-      case undefined:
         return null;
       case 'average':
         return `SUBTOTAL(101,${this.table.name}[${column.name}])`;
@@ -177,7 +182,7 @@ export class Table {
       case 'sum':
         return `SUBTOTAL(109,${this.table.name}[${column.name}])`;
       case 'custom':
-        return column.totalsRowFormula ?? '';
+        return column.totalsRowFormula;
       default:
         throw new Error(`Invalid Totals Row Function: ${String(column.totalsRowFunction)}`);
     }
@@ -205,23 +210,21 @@ export class Table {
 
   validate() {
     const { table } = this;
-    if (!table.ref && table.tableRef) {
-      table.ref = table.tableRef;
-    }
-    table.headerRow ??= true;
-    table.totalsRow ??= false;
-    table.rows ??= [];
+    // set defaults and check is valid
+    assign(table, 'headerRow', true);
+    assign(table, 'totalsRow', false);
 
-    table.style ??= {};
-    const { style } = table;
-    style.theme ??= 'TableStyleMedium2';
-    style.showFirstColumn ??= false;
-    style.showLastColumn ??= false;
-    style.showRowStripes ??= false;
-    style.showColumnStripes ??= false;
+    assign(table, 'style', {});
+    const style = table.style as TableStyleProperties;
+    assign(style, 'theme', 'TableStyleMedium2');
+    assign(style, 'showFirstColumn', false);
+    assign(style, 'showLastColumn', false);
+    assign(style, 'showRowStripes', false);
+    assign(style, 'showColumnStripes', false);
 
     assert(table.ref, 'Table must have ref');
     assert(table.columns, 'Table must have column definitions');
+    assert(table.rows, 'Table must have row definitions');
 
     table.tl = colCache.decodeAddress(table.ref);
     const { row, col } = table.tl;
@@ -239,10 +242,10 @@ export class Table {
     table.columns.forEach((column, i) => {
       assert(column.name, `Column ${i} must have a name`);
       if (i === 0) {
-        column.totalsRowLabel ??= 'Total';
+        assign(column, 'totalsRowLabel', 'Total');
       } else {
-        column.totalsRowFunction ??= 'none';
-        column.totalsRowFormula = this.getFormula(column) ?? undefined;
+        assign(column, 'totalsRowFunction', 'none');
+        column.totalsRowFormula = this.getFormula(column);
       }
     });
   }
@@ -451,7 +454,6 @@ export class Table {
   }
 
   _assignStyle<K extends keyof TableStyleProperties>(prop: K, value: TableStyleProperties[K]) {
-    this.cacheState();
     this.table.style ??= {};
     this.table.style[prop] = value;
   }
@@ -471,7 +473,7 @@ export class Table {
   }
 
   get displayName() {
-    return this.table.displyName ?? this.table.name;
+    return this.table.displyName || this.table.name;
   }
   set displayName(value: string) {
     this.table.displayName = value;

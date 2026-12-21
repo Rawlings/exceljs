@@ -1,6 +1,6 @@
-import BaseXform from '../../base-xform';
-import type XmlStream from '../../../../../utils/stream/xml-stream';
-import type { SaxNode } from '../../base-xform';
+import BaseXform from '../../base-xform.js';
+import type XmlStream from '../../../../../utils/stream/xml-stream.js';
+import type { SaxNode } from '../../base-xform.js';
 
 class VmlPositionXform extends BaseXform {
   private _tag: string | undefined;
@@ -15,9 +15,9 @@ class VmlPositionXform extends BaseXform {
   }
 
   override render(xmlStream: XmlStream, model: unknown, type: unknown[]) {
-    if (this.tag === 'x:MoveWithCells' && (model === type[0] || model === type[1])) {
-      xmlStream.leafNode(this.tag);
-    } else if (this.tag === 'x:SizeWithCells' && model === type[0]) {
+    if (model === type[2]) {
+      xmlStream.leafNode(this.tag as string);
+    } else if (this.tag === 'x:SizeWithCells' && model === type[1]) {
       xmlStream.leafNode(this.tag);
     }
   }

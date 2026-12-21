@@ -16,7 +16,7 @@ const Encryptor = {
     const algo = hashAlgorithm.toLowerCase();
     const hashes = crypto.getHashes();
     if (!hashes.includes(algo)) {
-      throw new Error(`Hash algorithm '${hashAlgorithm}' not supported!`);
+      throw new Error(`Hash algorithm '${algo}' not supported!`);
     }
 
     const passwordBuffer = Buffer.from(password, 'utf16le');

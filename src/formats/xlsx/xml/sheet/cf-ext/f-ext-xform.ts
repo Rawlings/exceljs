@@ -1,5 +1,5 @@
-import BaseXform from '../../base-xform';
-import type XmlStream from '../../../../../utils/stream/xml-stream';
+import BaseXform from '../../base-xform.js';
+import type XmlStream from '../../../../../utils/stream/xml-stream.js';
 
 class FExtXform extends BaseXform {
   override get tag() {

@@ -5,7 +5,11 @@ const HTML_ESCAPES: Record<string, string> = {
   '"': '&quot;',
   "'": '&apos;',
 };
+// NOTE: the search pattern intentionally excludes the apostrophe (as the original does):
+// the string is only escaped from its first `"`, `&`, `<` or `>` onwards.
+const ESCAPE_SEARCH_REGEX = /["&<>]/;
 const ESCAPE_REGEX = /[&<>"']/g;
+const { toString: objectToString } = Object.prototype;
 
 type Dict<T> = Record<string, T>;
 
@@ -99,7 +103,12 @@ const _ = {
   escapeHtml(html: unknown): string {
     if (html === null || html === undefined) return '';
     const str = typeof html === 'string' ? html : String(html);
-    return str.replace(ESCAPE_REGEX, (ch) => HTML_ESCAPES[ch]);
+    const first = ESCAPE_SEARCH_REGEX.exec(str);
+    if (!first) return str;
+    return (
+      str.slice(0, first.index) +
+      str.slice(first.index).replace(ESCAPE_REGEX, (ch) => HTML_ESCAPES[ch])
+    );
   },
 
   strcmp(a: unknown, b: unknown): number {
@@ -113,11 +122,11 @@ const _ = {
   },
 
   isObject(val: unknown): boolean {
-    return typeof val === 'object' && val !== null && !Array.isArray(val);
+    return objectToString.call(val) === '[object Object]';
   },
 
   deepMerge(...args: unknown[]): unknown {
-    const target = (args[0] ?? {}) as Record<string, unknown>;
+    const target = (args[0] || {}) as Record<string, unknown>;
     for (let i = 1; i < args.length; i++) {
       const source = args[i];
       if (!source) continue;

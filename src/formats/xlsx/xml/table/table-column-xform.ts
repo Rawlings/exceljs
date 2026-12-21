@@ -1,6 +1,6 @@
-import BaseXform from '../base-xform';
-import type XmlStream from '../../../../utils/stream/xml-stream';
-import type { SaxNode } from '../base-xform';
+import BaseXform from '../base-xform.js';
+import type XmlStream from '../../../../utils/stream/xml-stream.js';
+import type { SaxNode } from '../base-xform.js';
 
 export interface TableColumnModel {
   id?: number;
@@ -35,11 +35,12 @@ class TableColumnXform extends BaseXform {
   override parseOpen(node: SaxNode) {
     if (node.name === this.tag) {
       const attrs = node.attributes as Record<string, string>;
-      const model: TableColumnModel = { name: attrs.name };
-      if (attrs.totalsRowLabel !== undefined) model.totalsRowLabel = attrs.totalsRowLabel;
-      if (attrs.totalsRowFunction !== undefined) model.totalsRowFunction = attrs.totalsRowFunction;
-      if (attrs.dxfId !== undefined) model.dxfId = attrs.dxfId;
-      this.model = model;
+      this.model = {
+        name: attrs.name,
+        totalsRowLabel: attrs.totalsRowLabel,
+        totalsRowFunction: attrs.totalsRowFunction,
+        dxfId: attrs.dxfId,
+      };
       return true;
     }
     return false;

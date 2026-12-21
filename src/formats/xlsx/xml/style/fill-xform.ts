@@ -1,9 +1,9 @@
-import BaseXform from '../base-xform';
+import BaseXform from '../base-xform.js';
 
-import ColorXform from './color-xform';
-import type { ColorModel } from './color-xform';
-import type XmlStream from '../../../../utils/stream/xml-stream';
-import type { SaxNode } from '../base-xform';
+import ColorXform from './color-xform.js';
+import type { ColorModel } from './color-xform.js';
+import type XmlStream from '../../../../utils/stream/xml-stream.js';
+import type { SaxNode } from '../base-xform.js';
 
 export interface StopModel {
   position: number;
@@ -233,8 +233,8 @@ class GradientFillXform extends BaseXform {
     switch (node.name) {
       case 'gradientFill': {
         const attrs = node.attributes as Record<string, string>;
-        const model: GradientFillModel = {
-          type: 'gradient',
+        // `type` is assigned by FillXform once the gradient is closed
+        const model: Partial<GradientFillModel> & Pick<GradientFillModel, 'stops'> = {
           stops: [],
         };
         this.model = model;

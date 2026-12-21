@@ -1,11 +1,16 @@
 import fs from 'node:fs';
 import { access } from 'node:fs/promises';
+import { once } from 'node:events';
+import { StringDecoder } from 'node:string_decoder';
 import type { Readable } from 'node:stream';
 import { PassThrough } from 'node:stream';
-import type Workbook from '../../core/workbook';
-import type Worksheet from '../../core/worksheet';
-import type Row from '../../core/row';
-import type { CellValue } from '../../core/cell';
+import type Workbook from '../../core/workbook.js';
+import type Worksheet from '../../core/worksheet.js';
+import type Row from '../../core/row.js';
+import type { CellValue } from '../../core/cell.js';
+import { CsvFormatter } from './csv-formatter.js';
+import { CsvParser } from './csv-parser.js';
+import { formatDate, parseDateStrict } from './date-format.js';
 
 export interface FastCsvParserOptionsArgs {
   objectMode: boolean;
@@ -112,80 +117,50 @@ const SpecialValues: Record<string, CellValue> = {
   '#NUM!': { error: '#NUM!' },
 };
 
-function parseCsvLine(line: string, delimiter = ','): string[] {
-  const result: string[] = [];
-  let current = '';
-  let inQuotes = false;
-  for (let i = 0; i < line.length; i++) {
-    const char = line[i];
-    if (char === '"') {
-      if (inQuotes && line[i + 1] === '"') {
-        current += '"';
-        i++;
-      } else {
-        inQuotes = !inQuotes;
-      }
-    } else if (char === delimiter && !inQuotes) {
-      result.push(current);
-      current = '';
-    } else {
-      current += char;
-    }
-  }
-  result.push(current);
-  return result;
+const DEFAULT_DATE_FORMATS = [
+  'YYYY-MM-DD[T]HH:mm:ssZ',
+  'YYYY-MM-DD[T]HH:mm:ss',
+  'MM-DD-YYYY',
+  'YYYY-MM-DD',
+];
+
+/** Properties the default write map looks at on (possibly non-object) cell values. */
+interface MappableValue {
+  text?: unknown;
+  hyperlink?: unknown;
+  formula?: unknown;
+  result?: unknown;
+  error?: unknown;
 }
 
-function parseDateNative(str: string): Date | null {
-  if (!str || typeof str !== 'string') return null;
-  const m = str.match(/^(\d{2})-(\d{2})-(\d{4})$/);
-  if (m) {
-    const d2 = new Date(`${m[3]}-${m[1]}-${m[2]}T00:00:00Z`);
-    if (!Number.isNaN(d2.getTime())) return d2;
+/** Format all rows in order; callback style row transforms are awaited one row at a time. */
+function formatRows(
+  formatter: CsvFormatter,
+  rows: CellValue[][],
+  start = 0,
+  chunks: string[] = [],
+): Promise<string[]> {
+  for (let index = start; index < rows.length; index++) {
+    const formatted = formatter.format(rows[index]);
+    if (!Array.isArray(formatted)) {
+      return formatted.then((result) => {
+        chunks.push(...result);
+        return formatRows(formatter, rows, index + 1, chunks);
+      });
+    }
+    chunks.push(...formatted);
   }
-  const d = new Date(str);
-  if (!Number.isNaN(d.getTime())) return d;
-  return null;
+  return Promise.resolve(chunks);
 }
 
-function defaultReadMap(datum: string): CellValue {
-  if (datum === '') {
-    return null;
-  }
-  const datumNumber = Number(datum);
-  if (!Number.isNaN(datumNumber) && datumNumber !== Infinity) {
-    return datumNumber;
-  }
-  const dt = parseDateNative(datum);
-  if (dt) {
-    return dt;
-  }
-  const special = SpecialValues[datum];
-  if (special !== undefined) {
-    return special;
-  }
-  return datum;
-}
-
-function defaultWriteMap(value: CellValue): CellValue {
-  if (value) {
-    if (value instanceof Date) {
-      return value.toISOString();
-    }
-    if (typeof value === 'object') {
-      if ('hyperlink' in value) {
-        return value.hyperlink || value.text || '';
-      }
-      if ('formula' in value) {
-        return value.result ?? '';
-      }
-      if ('error' in value) {
-        return value.error;
-      }
-      return JSON.stringify(value);
+/** Write the chunks to the stream, waiting for `drain` whenever its buffer is full. */
+function writeChunks(stream: NodeJS.WritableStream, chunks: string[], start = 0): Promise<void> {
+  for (let index = start; index < chunks.length; index++) {
+    if (!stream.write(Buffer.from(chunks[index] as string, 'utf8'))) {
+      return once(stream, 'drain').then(() => writeChunks(stream, chunks, index + 1));
     }
   }
-  return value;
+  return Promise.resolve();
 }
 
 export type Csv = CSV;
@@ -212,89 +187,139 @@ export class CSV {
   read(stream: Readable, options: Partial<CsvReadOptions> = {}): Promise<Worksheet> {
     return new Promise((resolve, reject) => {
       const worksheet = this.workbook.addWorksheet(options.sheetName);
-      const delimiter = options.parserOptions?.delimiter ?? ',';
-      const map = options.map ?? defaultReadMap;
 
-      let buffer = '';
+      const dateFormats = options.dateFormats || DEFAULT_DATE_FORMATS;
+      const map =
+        options.map ||
+        ((datum: string): CellValue => {
+          if (datum === '') {
+            return null;
+          }
+          const datumNumber = Number(datum);
+          if (!Number.isNaN(datumNumber) && datumNumber !== Infinity) {
+            return datumNumber;
+          }
+          for (const dateFormat of dateFormats) {
+            const date = parseDateStrict(datum, dateFormat);
+            if (date) {
+              return date;
+            }
+          }
+          const special = SpecialValues[datum];
+          if (special !== undefined) {
+            return special;
+          }
+          return datum;
+        });
+
+      const parser = new CsvParser(options.parserOptions);
+      const decoder = new StringDecoder(options.parserOptions?.encoding ?? 'utf8');
+      let failed = false;
+
+      const addRows = (rows: string[][]) => {
+        for (const data of rows) {
+          worksheet.addRow(data.map(map));
+        }
+      };
+      const guard = (work: () => void) => {
+        if (failed) return;
+        try {
+          work();
+        } catch (error) {
+          failed = true;
+          reject(error);
+        }
+      };
+
       stream.on('data', (chunk: Buffer | string) => {
-        buffer += chunk.toString();
-        const lines = buffer.split(/\r?\n/);
-        buffer = lines.pop() ?? '';
-        for (const line of lines) {
-          if (line.length === 0) continue;
-          const parsed = parseCsvLine(line, delimiter);
-          worksheet.addRow(parsed.map(map));
-        }
+        guard(() => addRows(parser.write(decoder.write(chunk as Buffer))));
       });
-
       stream.on('end', () => {
-        if (buffer.length > 0) {
-          const parsed = parseCsvLine(buffer, delimiter);
-          worksheet.addRow(parsed.map(map));
-        }
-        resolve(worksheet);
+        guard(() => {
+          addRows(parser.end(decoder.end()));
+          resolve(worksheet);
+        });
       });
-
       stream.on('error', reject);
     });
   }
 
   createInputStream(): never {
-    throw new Error('`CSV#createInputStream` is deprecated. You should use `CSV#read` instead.');
+    throw new Error(
+      '`CSV#createInputStream` is deprecated. You should use `CSV#read` instead. This method will be removed in version 5.0. Please follow upgrade instruction: https://github.com/exceljs/exceljs/blob/master/UPGRADE-4.0.md',
+    );
   }
 
-  write(stream: NodeJS.WritableStream, options: Partial<CsvWriteOptions> = {}): Promise<void> {
-    return new Promise((resolve, reject) => {
-      const worksheet = this.workbook.getWorksheet(options.sheetName ?? options.sheetId);
-      const delimiter = options.formatterOptions?.delimiter ?? ',';
-      const map = options.map ?? defaultWriteMap;
+  async write(
+    stream: NodeJS.WritableStream,
+    options: Partial<CsvWriteOptions> = {},
+  ): Promise<void> {
+    const worksheet = this.workbook.getWorksheet(options.sheetName || options.sheetId);
 
-      const formatField = (field: CellValue) => {
-        const str = field === null || field === undefined ? '' : String(field);
-        if (str.includes(delimiter) || str.includes('"') || str.includes('\n')) {
-          return `"${str.replace(/"/g, '""')}"`;
-        }
-        return str;
-      };
+    const formatter = new CsvFormatter(options.formatterOptions);
 
-      const includeEmptyRows = options.includeEmptyRows === undefined || options.includeEmptyRows;
-      let lastRow = 1;
-
-      if (worksheet) {
-        worksheet.eachRow((row: Row, rowNumber: number) => {
-          if (includeEmptyRows) {
-            while (lastRow++ < rowNumber - 1) {
-              stream.write('\n');
-            }
+    const { dateFormat, dateUTC } = options;
+    const map =
+      options.map ||
+      ((value: CellValue): CellValue => {
+        if (value) {
+          const mappable = value as MappableValue;
+          if (mappable.text || mappable.hyperlink) {
+            return (mappable.hyperlink || mappable.text || '') as CellValue;
           }
-          // Row's getter always returns CellValue[]; the wider RowValues type here
-          // only reflects the setter's more permissive input type.
-          const values = (row.values as CellValue[] | undefined) ?? [];
-          values.shift();
-          const line = values.map(map).map(formatField).join(delimiter) + '\n';
-          stream.write(line);
-          lastRow = rowNumber;
-        });
-      }
-
-      if (typeof stream.end === 'function' && typeof stream.once === 'function') {
-        stream.once('finish', () => resolve(undefined));
-        stream.once('error', (err: unknown) => reject(err));
-        stream.end();
-      } else {
-        if (typeof stream.end === 'function') {
-          stream.end();
+          if (mappable.formula || mappable.result) {
+            return (mappable.result || '') as CellValue;
+          }
+          if (value instanceof Date) {
+            if (dateFormat) {
+              return formatDate(value, dateFormat, dateUTC);
+            }
+            return formatDate(value, undefined, dateUTC);
+          }
+          if (mappable.error) {
+            return mappable.error as CellValue;
+          }
+          if (typeof value === 'object') {
+            return JSON.stringify(value);
+          }
         }
-        resolve(undefined);
-      }
-    });
+        return value;
+      });
+
+    const includeEmptyRows = options.includeEmptyRows === undefined || options.includeEmptyRows;
+    const rows: CellValue[][] = [];
+    let lastRow = 1;
+    if (worksheet) {
+      worksheet.eachRow((row: Row, rowNumber: number) => {
+        if (includeEmptyRows) {
+          while (lastRow++ < rowNumber - 1) {
+            rows.push([]);
+          }
+        }
+        // Row's getter always returns CellValue[]; the wider RowValues type here
+        // only reflects the setter's more permissive input type.
+        const values = (row.values as CellValue[] | undefined) ?? [];
+        values.shift();
+        rows.push(values.map(map));
+        lastRow = rowNumber;
+      });
+    }
+
+    const chunks = await formatRows(formatter, rows);
+    chunks.push(...formatter.finish());
+    await writeChunks(stream, chunks);
+
+    const finished = once(stream, 'finish');
+    stream.end();
+    await finished;
   }
 
   writeFile(filename: string, options: Partial<CsvWriteOptions> = {}): Promise<void> {
     const streamOptions = {
-      encoding: (options.encoding ?? 'utf8') as BufferEncoding,
+      encoding: (options.encoding || 'utf8') as BufferEncoding,
     };
     const stream = fs.createWriteStream(filename, streamOptions);
+
     return this.write(stream, options);
   }
 

@@ -1,8 +1,8 @@
-import XmlStream from '../../../../utils/stream/xml-stream';
-import BaseXform from '../base-xform';
-import CommentXform from './comment-xform';
-import type { CommentModel } from './comment-xform';
-import type { SaxNode } from '../base-xform';
+import XmlStream from '../../../../utils/stream/xml-stream.js';
+import BaseXform from '../base-xform.js';
+import CommentXform from './comment-xform.js';
+import type { CommentModel } from './comment-xform.js';
+import type { SaxNode } from '../base-xform.js';
 
 export interface CommentsModel {
   comments: CommentModel[];

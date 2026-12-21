@@ -1,6 +1,6 @@
-import BaseXform from '../base-xform';
-import type XmlStream from '../../../../utils/stream/xml-stream';
-import type { SaxNode } from '../base-xform';
+import BaseXform from '../base-xform.js';
+import type XmlStream from '../../../../utils/stream/xml-stream.js';
+import type { SaxNode } from '../base-xform.js';
 
 export interface WorkbookViewModel {
   visibility?: string;
@@ -14,19 +14,16 @@ export interface WorkbookViewModel {
 
 class WorkbookViewXform extends BaseXform {
   override render(xmlStream: XmlStream, model: WorkbookViewModel) {
-    const attributes: Record<string, unknown> = {};
+    const attributes: Record<string, unknown> = {
+      xWindow: model.x || 0,
+      yWindow: model.y || 0,
+      windowWidth: model.width || 12000,
+      windowHeight: model.height || 24000,
+      firstSheet: model.firstSheet,
+      activeTab: model.activeTab,
+    };
     if (model.visibility && model.visibility !== 'visible') {
       attributes.visibility = model.visibility;
-    }
-    attributes.xWindow = model.x ?? 0;
-    attributes.yWindow = model.y ?? 0;
-    attributes.windowWidth = model.width ?? 12000;
-    attributes.windowHeight = model.height ?? 24000;
-    if (model.activeTab !== undefined) {
-      attributes.activeTab = model.activeTab;
-    }
-    if (model.firstSheet !== undefined) {
-      attributes.firstSheet = model.firstSheet;
     }
     xmlStream.leafNode('workbookView', attributes);
   }

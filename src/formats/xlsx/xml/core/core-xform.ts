@@ -1,9 +1,9 @@
-import XmlStream from '../../../../utils/stream/xml-stream';
-import BaseXform from '../base-xform';
-import DateXform from '../simple/date-xform';
-import StringXform from '../simple/string-xform';
-import IntegerXform from '../simple/integer-xform';
-import type { SaxNode } from '../base-xform';
+import XmlStream from '../../../../utils/stream/xml-stream.js';
+import BaseXform from '../base-xform.js';
+import DateXform from '../simple/date-xform.js';
+import StringXform from '../simple/string-xform.js';
+import IntegerXform from '../simple/integer-xform.js';
+import type { SaxNode } from '../base-xform.js';
 
 export interface CorePropertiesModel {
   creator?: string;

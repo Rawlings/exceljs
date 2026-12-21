@@ -1,12 +1,12 @@
 import crypto from 'node:crypto';
 const uuidv4 = () => crypto.randomUUID();
-import BaseXform from '../../base-xform';
-import CompositeXform from '../../composite-xform';
+import BaseXform from '../../base-xform.js';
+import CompositeXform from '../../composite-xform.js';
 
-import DatabarExtXform, { type DatabarExtModel } from './databar-ext-xform';
-import IconSetExtXform, { type IconSetExtModel } from './icon-set-ext-xform';
-import type XmlStream from '../../../../../utils/stream/xml-stream';
-import type { SaxNode } from '../../base-xform';
+import DatabarExtXform, { type DatabarExtModel } from './databar-ext-xform.js';
+import IconSetExtXform, { type IconSetExtModel } from './icon-set-ext-xform.js';
+import type XmlStream from '../../../../../utils/stream/xml-stream.js';
+import type { SaxNode } from '../../base-xform.js';
 
 const extIcons = {
   '3Triangles': true,

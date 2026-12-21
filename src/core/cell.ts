@@ -1,17 +1,17 @@
-import colCache from '../utils/data/col-cache';
-import _ from '../utils/helpers/under-dash';
-import * as Enums from './enums';
-import { slideFormula } from '../utils/data/shared-formula';
-import { Note } from './note';
-import type { NoteModel } from './note';
+import colCache from '../utils/data/col-cache.js';
+import _ from '../utils/helpers/under-dash.js';
+import * as Enums from './enums.js';
+import { slideFormula } from '../utils/data/shared-formula.js';
+import { Note } from './note.js';
+import type { NoteModel } from './note.js';
 import type {
   RowLike,
   ColumnLike,
   WorksheetLike,
   WorkbookLike,
   DataValidationLike,
-} from './internal-types';
-import type { DataValidation } from './data-validations';
+} from './internal-types.js';
+import type { DataValidation } from './data-validations.js';
 
 export type FillPatterns =
   | 'none'
@@ -282,20 +282,20 @@ export class Cell {
   _comment: Note | undefined;
 
   constructor(row?: RowLike, column?: ColumnLike, address?: string) {
-    if (!row || !column || !address) {
+    if (!row || !column) {
       throw new Error('A Cell needs a Row');
     }
 
     this._row = row;
     this._column = column;
 
-    colCache.validateAddress(address);
-    this._address = address;
+    colCache.validateAddress(address as string);
+    this._address = address as string;
 
     // TODO: lazy evaluation of this._value
     this._value = Value.create(Enums.ValueType.Null, this);
 
-    this.style = this._mergeStyle(row.style ?? {}, column.style ?? {}, {});
+    this.style = this._mergeStyle(row.style, column.style, {});
 
     this._mergeCount = 0;
   }
@@ -325,7 +325,7 @@ export class Cell {
   // =========================================================================
   // Styles stuff
   get numFmt() {
-    return this.style.numFmt ?? '';
+    return this.style.numFmt;
   }
 
   set numFmt(value: string | undefined) {
@@ -357,7 +357,7 @@ export class Cell {
   }
 
   get fill() {
-    return this.style.fill ?? { type: 'pattern', pattern: 'none' };
+    return this.style.fill;
   }
 
   set fill(value: Fill | undefined) {
@@ -373,26 +373,26 @@ export class Cell {
   }
 
   _mergeStyle(
-    rowStyle: Record<string, unknown>,
-    colStyle: Record<string, unknown>,
+    rowStyle: Record<string, unknown> | undefined,
+    colStyle: Record<string, unknown> | undefined,
     style: Record<string, unknown>,
   ) {
-    const numFmt = rowStyle.numFmt ?? colStyle.numFmt;
+    const numFmt = rowStyle?.numFmt || colStyle?.numFmt;
     if (numFmt) style.numFmt = numFmt;
 
-    const font = rowStyle.font ?? colStyle.font;
+    const font = rowStyle?.font || colStyle?.font;
     if (font) style.font = font;
 
-    const alignment = rowStyle.alignment ?? colStyle.alignment;
+    const alignment = rowStyle?.alignment || colStyle?.alignment;
     if (alignment) style.alignment = alignment;
 
-    const border = rowStyle.border ?? colStyle.border;
+    const border = rowStyle?.border || colStyle?.border;
     if (border) style.border = border;
 
-    const fill = rowStyle.fill ?? colStyle.fill;
+    const fill = rowStyle?.fill || colStyle?.fill;
     if (fill) style.fill = fill;
 
-    const protection = rowStyle.protection ?? colStyle.protection;
+    const protection = rowStyle?.protection || colStyle?.protection;
     if (protection) style.protection = protection;
 
     return style;
@@ -458,7 +458,7 @@ export class Cell {
     if (this.type === Enums.ValueType.Merge) {
       this._value.release();
       this._value = Value.create(Enums.ValueType.Null, this);
-      this.style = this._mergeStyle(this._row.style ?? {}, this._column.style ?? {}, {});
+      this.style = this._mergeStyle(this._row.style, this._column.style, {});
     }
   }
 
@@ -491,7 +491,7 @@ export class Cell {
   set value(v: CellValue) {
     // special case - merge cells set their master's value
     if (this.type === Enums.ValueType.Merge) {
-      this._value.value = v;
+      this._value.master!.value = v;
       return;
     }
 
@@ -1142,7 +1142,7 @@ class FormulaValue implements CellValueImpl {
   }
 
   get formula(): string | undefined {
-    return this.model.formula ?? this._getTranslatedFormula();
+    return this.model.formula || this._getTranslatedFormula();
   }
 
   set formula(value: string | undefined) {
@@ -1222,23 +1222,14 @@ class FormulaValue implements CellValueImpl {
   }
 
   toCsvString(): string {
-    const res = this.model.result;
-    if (res === null || res === undefined) return '';
-    if (typeof res === 'string') return res;
-    if (typeof res === 'number' || typeof res === 'boolean') return String(res);
-    if (res instanceof Date) return res.toISOString();
-    return '';
+    return `${this.model.result || ''}`;
   }
 
   release() {}
 
   toString(): string {
     const res = this.model.result;
-    if (res === null || res === undefined) return '';
-    if (typeof res === 'string') return res;
-    if (typeof res === 'number' || typeof res === 'boolean') return String(res);
-    if (res instanceof Date) return res.toString();
-    return '';
+    return res ? String(res) : '';
   }
 }
 
@@ -1248,7 +1239,7 @@ class SharedStringValue implements CellValueImpl {
   constructor(cell: Cell, value: unknown) {
     this.model = {
       address: cell.address,
-      type: Enums.ValueType.String,
+      type: Enums.ValueType.SharedString,
       value,
     };
   }
@@ -1262,11 +1253,11 @@ class SharedStringValue implements CellValueImpl {
   }
 
   get type() {
-    return Enums.ValueType.String;
+    return Enums.ValueType.SharedString;
   }
 
   get effectiveType() {
-    return Enums.ValueType.String;
+    return Enums.ValueType.SharedString;
   }
 
   get address() {
@@ -1284,7 +1275,7 @@ class SharedStringValue implements CellValueImpl {
   release() {}
 
   toString(): string {
-    return String(this.model.value ?? '');
+    return String(this.model.value);
   }
 }
 
@@ -1463,7 +1454,7 @@ const Value = {
       if (value.richText) {
         return Enums.ValueType.RichText;
       }
-      if (value.sharedString !== undefined) {
+      if (value.sharedString) {
         return Enums.ValueType.SharedString;
       }
       if (value.error) {

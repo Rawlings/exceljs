@@ -1,15 +1,15 @@
-import BaseXform from '../../base-xform';
-import CompositeXform from '../../composite-xform';
+import BaseXform from '../../base-xform.js';
+import CompositeXform from '../../composite-xform.js';
 
-import { Range } from '../../../../../core/range';
+import { Range } from '../../../../../core/range.js';
 
-import DatabarXform, { type DatabarModel } from './databar-xform';
-import ExtLstRefXform, { type ExtModel } from './ext-lst-ref-xform';
-import FormulaXform from './formula-xform';
-import ColorScaleXform, { type ColorScaleModel } from './color-scale-xform';
-import IconSetXform, { type IconSetModel } from './icon-set-xform';
-import type XmlStream from '../../../../../utils/stream/xml-stream';
-import type { SaxNode } from '../../base-xform';
+import DatabarXform, { type DatabarModel } from './databar-xform.js';
+import ExtLstRefXform, { type ExtModel } from './ext-lst-ref-xform.js';
+import FormulaXform from './formula-xform.js';
+import ColorScaleXform, { type ColorScaleModel } from './color-scale-xform.js';
+import IconSetXform, { type IconSetModel } from './icon-set-xform.js';
+import type XmlStream from '../../../../../utils/stream/xml-stream.js';
+import type { SaxNode } from '../../base-xform.js';
 
 const extIcons = {
   '3Triangles': true,
@@ -122,7 +122,7 @@ const opType = (attributes: Record<string, string>) => {
     case 'notContainsErrors':
       return {
         type: 'containsText',
-        operator,
+        operator: type,
       };
     default:
       return {
@@ -231,9 +231,9 @@ class CfRuleXform extends CompositeXform {
       type: 'top10',
       dxfId: model.dxfId,
       priority: model.priority,
-      rank: BaseXform.toIntValue(model.rank, 10),
       percent: BaseXform.toBoolAttribute(model.percent, false),
       bottom: BaseXform.toBoolAttribute(model.bottom, false),
+      rank: BaseXform.toIntValue(model.rank, 10),
     });
   }
 

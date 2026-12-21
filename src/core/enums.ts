@@ -63,6 +63,24 @@ export enum PaperSize {
   K16_197x273_mm = 119,
 }
 
+// TypeScript emits reverse mappings for numeric enums (`ValueType[2] === 'Number'`). The original
+// library exported plain `{ Name: value }` objects, so remove them to keep `Object.keys`,
+// `Object.values`, `Object.entries` and `for...in` identical for consumers.
+for (const numericEnum of [
+  ValueType,
+  FormulaType,
+  RelationshipType,
+  DocumentType,
+  ReadingOrder,
+  PaperSize,
+] as Record<string, unknown>[]) {
+  for (const key of Object.keys(numericEnum)) {
+    if (/^\d+$/.test(key)) {
+      Reflect.deleteProperty(numericEnum, key);
+    }
+  }
+}
+
 export default {
   ValueType,
   FormulaType,

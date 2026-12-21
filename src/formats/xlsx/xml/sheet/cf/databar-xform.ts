@@ -1,8 +1,8 @@
-import CompositeXform from '../../composite-xform';
+import CompositeXform from '../../composite-xform.js';
 
-import ColorXform, { type ColorModel } from '../../style/color-xform';
-import CfvoXform, { type CfvoModel } from './cfvo-xform';
-import type XmlStream from '../../../../../utils/stream/xml-stream';
+import ColorXform, { type ColorModel } from '../../style/color-xform.js';
+import CfvoXform, { type CfvoModel } from './cfvo-xform.js';
+import type XmlStream from '../../../../../utils/stream/xml-stream.js';
 
 export interface DatabarModel {
   cfvo: CfvoModel[];

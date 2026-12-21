@@ -1,15 +1,15 @@
 import type { PassThrough } from 'node:stream';
-import _ from '../utils/helpers/under-dash';
+import _ from '../utils/helpers/under-dash.js';
 
-import { RelType } from '../formats/xlsx/rel-type';
+import { RelType } from '../formats/xlsx/rel-type.js';
 
-import colCache from '../utils/data/col-cache';
-import Encryptor from '../utils/crypto/encryptor';
-import { Range as Dimensions } from '../core/range';
-import { Row, type RowValues } from '../core/row';
-import { Column, type ColumnDefinition } from '../core/column';
-import type { CellLike } from '../core/internal-types';
-import type WorkbookWriter from './workbook-writer';
+import colCache from '../utils/data/col-cache.js';
+import Encryptor from '../utils/crypto/encryptor.js';
+import { Range as Dimensions } from '../core/range.js';
+import { Row, type RowValues } from '../core/row.js';
+import { Column, type ColumnDefinition } from '../core/column.js';
+import type { CellLike } from '../core/internal-types.js';
+import type WorkbookWriter from './workbook-writer.js';
 import type {
   WorksheetProperties,
   WorksheetProtection,
@@ -18,31 +18,31 @@ import type {
   WorksheetView,
   AutoFilter,
   HeaderFooter,
-} from '../core/worksheet';
+} from '../core/worksheet.js';
 
-import SheetRelsWriter from './sheet-rels-writer';
-import SheetCommentsWriter from './sheet-comments-writer';
-import { DataValidations } from '../core/data-validations';
+import SheetRelsWriter from './sheet-rels-writer.js';
+import SheetCommentsWriter from './sheet-comments-writer.js';
+import { DataValidations } from '../core/data-validations.js';
 // ============================================================================================
 // Xforms
-import ListXform from '../formats/xlsx/xml/list-xform';
-import DataValidationsXform from '../formats/xlsx/xml/sheet/data-validations-xform';
-import SheetPropertiesXform from '../formats/xlsx/xml/sheet/sheet-properties-xform';
-import SheetFormatPropertiesXform from '../formats/xlsx/xml/sheet/sheet-format-properties-xform';
-import ColXform from '../formats/xlsx/xml/sheet/col-xform';
-import RowXform from '../formats/xlsx/xml/sheet/row-xform';
-import HyperlinkXform from '../formats/xlsx/xml/sheet/hyperlink-xform';
-import SheetViewXform from '../formats/xlsx/xml/sheet/sheet-view-xform';
-import SheetProtectionXform from '../formats/xlsx/xml/sheet/sheet-protection-xform';
-import PageMarginsXform from '../formats/xlsx/xml/sheet/page-margins-xform';
-import PageSetupXform from '../formats/xlsx/xml/sheet/page-setup-xform';
-import AutoFilterXform from '../formats/xlsx/xml/sheet/auto-filter-xform';
-import PictureXform from '../formats/xlsx/xml/sheet/picture-xform';
-import ConditionalFormattingsXform from '../formats/xlsx/xml/sheet/cf/conditional-formattings-xform';
-import type { ConditionalFormattingModel } from '../formats/xlsx/xml/sheet/cf/conditional-formatting-xform';
-import HeaderFooterXform from '../formats/xlsx/xml/sheet/header-footer-xform';
-import RowBreaksXform from '../formats/xlsx/xml/sheet/row-breaks-xform';
-import PrintOptionsXform from '../formats/xlsx/xml/sheet/print-options-xform';
+import ListXform from '../formats/xlsx/xml/list-xform.js';
+import DataValidationsXform from '../formats/xlsx/xml/sheet/data-validations-xform.js';
+import SheetPropertiesXform from '../formats/xlsx/xml/sheet/sheet-properties-xform.js';
+import SheetFormatPropertiesXform from '../formats/xlsx/xml/sheet/sheet-format-properties-xform.js';
+import ColXform from '../formats/xlsx/xml/sheet/col-xform.js';
+import RowXform from '../formats/xlsx/xml/sheet/row-xform.js';
+import HyperlinkXform from '../formats/xlsx/xml/sheet/hyperlink-xform.js';
+import SheetViewXform from '../formats/xlsx/xml/sheet/sheet-view-xform.js';
+import SheetProtectionXform from '../formats/xlsx/xml/sheet/sheet-protection-xform.js';
+import PageMarginsXform from '../formats/xlsx/xml/sheet/page-margins-xform.js';
+import PageSetupXform from '../formats/xlsx/xml/sheet/page-setup-xform.js';
+import AutoFilterXform from '../formats/xlsx/xml/sheet/auto-filter-xform.js';
+import PictureXform from '../formats/xlsx/xml/sheet/picture-xform.js';
+import ConditionalFormattingsXform from '../formats/xlsx/xml/sheet/cf/conditional-formattings-xform.js';
+import type { ConditionalFormattingModel } from '../formats/xlsx/xml/sheet/cf/conditional-formatting-xform.js';
+import HeaderFooterXform from '../formats/xlsx/xml/sheet/header-footer-xform.js';
+import RowBreaksXform from '../formats/xlsx/xml/sheet/row-breaks-xform.js';
+import PrintOptionsXform from '../formats/xlsx/xml/sheet/print-options-xform.js';
 
 // since prepare and render are functional, we can use singletons
 const xform = {
@@ -119,10 +119,10 @@ class WorksheetWriter {
     this.id = options.id;
 
     // and a name
-    this.name = options.name ?? `Sheet${this.id}`;
+    this.name = options.name || `Sheet${this.id}`;
 
     // add a state
-    this.state = options.state ?? 'visible';
+    this.state = options.state || 'visible';
 
     // rows are stored here while they need to be worked on.
     // when they are committed, they will be deleted.
@@ -206,7 +206,7 @@ class WorksheetWriter {
         verticalDpi: 4294967295,
         fitToPage: !!(
           options.pageSetup &&
-          (options.pageSetup.fitToWidth ?? options.pageSetup.fitToHeight) &&
+          (options.pageSetup.fitToWidth || options.pageSetup.fitToHeight) &&
           !options.pageSetup.scale
         ),
         pageOrder: 'downThenOver',
@@ -229,17 +229,17 @@ class WorksheetWriter {
     );
 
     // using shared strings creates a smaller xlsx file but may use more memory
-    this.useSharedStrings = options.useSharedStrings ?? false;
+    this.useSharedStrings = options.useSharedStrings || false;
 
     this._workbook = options.workbook;
 
     this.hasComments = false;
 
     // views
-    this._views = options.views ?? [];
+    this._views = options.views || [];
 
     // auto filter
-    this.autoFilter = options.autoFilter ?? null;
+    this.autoFilter = options.autoFilter || null;
 
     this._media = [];
 

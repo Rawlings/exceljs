@@ -1,10 +1,10 @@
-import BaseXform from '../base-xform';
-import utils from '../../../../utils/helpers/utils';
+import BaseXform from '../base-xform.js';
+import utils from '../../../../utils/helpers/utils.js';
 
-import CellXform from './cell-xform';
-import type { CellXformModel, CellXformOptions, CellReconcileOptions } from './cell-xform';
-import type XmlStream from '../../../../utils/stream/xml-stream';
-import type { SaxNode } from '../base-xform';
+import CellXform from './cell-xform.js';
+import type { CellXformModel, CellXformOptions, CellReconcileOptions } from './cell-xform.js';
+import type XmlStream from '../../../../utils/stream/xml-stream.js';
+import type { SaxNode } from '../base-xform.js';
 
 export interface RowXformModel {
   [key: string]: unknown;
@@ -40,7 +40,7 @@ class RowXform extends BaseXform {
   }
 
   override prepare(model: RowXformModel, options: CellXformOptions) {
-    const styleId = options.styles!.addStyleModel(model.style ?? {});
+    const styleId = options.styles!.addStyleModel(model.style);
     if (styleId) {
       model.styleId = styleId;
     }
@@ -73,13 +73,13 @@ class RowXform extends BaseXform {
       xmlStream.addAttribute('s', model.styleId);
       xmlStream.addAttribute('customFormat', '1');
     }
+    xmlStream.addAttribute('x14ac:dyDescent', '0.25');
     if (model.outlineLevel) {
       xmlStream.addAttribute('outlineLevel', model.outlineLevel);
     }
     if (model.collapsed) {
       xmlStream.addAttribute('collapsed', '1');
     }
-    xmlStream.addAttribute('x14ac:dyDescent', '0.25');
 
     const cellXform = this.map.c;
     model.cells.forEach((cellModel) => {
@@ -156,7 +156,7 @@ class RowXform extends BaseXform {
   }
 
   override reconcile(model: RowXformModel, options: CellReconcileOptions) {
-    model.style = model.styleId !== undefined ? options.styles!.getStyleModel(model.styleId) : {};
+    model.style = model.styleId ? options.styles!.getStyleModel(model.styleId) : {};
     if (model.styleId !== undefined) {
       model.styleId = undefined;
     }

@@ -1,10 +1,10 @@
-import XmlStream from '../../../../utils/stream/xml-stream';
-import BaseXform from '../base-xform';
-import StringXform from '../simple/string-xform';
-import type { SaxNode } from '../base-xform';
+import XmlStream from '../../../../utils/stream/xml-stream.js';
+import BaseXform from '../base-xform.js';
+import StringXform from '../simple/string-xform.js';
+import type { SaxNode } from '../base-xform.js';
 
-import AppHeadingPairsXform from './app-heading-pairs-xform';
-import AppTitleOfPartsXform from './app-titles-of-parts-xform';
+import AppHeadingPairsXform from './app-heading-pairs-xform.js';
+import AppTitleOfPartsXform from './app-titles-of-parts-xform.js';
 
 export interface AppModel {
   worksheets: { name: string }[];
@@ -45,7 +45,7 @@ class AppXform extends BaseXform {
 
     this.map.HeadingPairs.render(xmlStream, model.worksheets);
     this.map.TitleOfParts.render(xmlStream, model.worksheets);
-    this.map.Company.render(xmlStream, model.company ?? '');
+    this.map.Company.render(xmlStream, model.company || '');
     this.map.Manager.render(xmlStream, model.manager);
 
     xmlStream.leafNode('LinksUpToDate', undefined, 'false');

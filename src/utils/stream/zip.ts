@@ -35,7 +35,10 @@ export class ZipBuilder {
   private files: Record<string, Uint8Array> = {};
   private pending: Promise<void>[] = [];
 
-  constructor(private options: Record<string, unknown> = {}) {}
+  constructor(
+    private options: Record<string, unknown> = {},
+    private zipOptions: { createFolders?: boolean } = {},
+  ) {}
 
   append(data: unknown, options: { name?: string; base64?: boolean } | string = {}): void {
     const rawName = typeof options === 'string' ? options : (options.name ?? 'file');
@@ -70,17 +73,40 @@ export class ZipBuilder {
     this.append(data, { name, ...options });
   }
 
+  /**
+   * With `createFolders`, behave like JSZip (used by the original non-streaming writer): add an
+   * explicit entry for every parent folder, directly before the first file that lives in it.
+   */
+  private withFolderEntries(): Record<string, Uint8Array> {
+    if (!this.zipOptions.createFolders) return this.files;
+    const entries: Record<string, Uint8Array> = {};
+    for (const [name, data] of Object.entries(this.files)) {
+      const segments = name.split('/').slice(0, -1);
+      let folder = '';
+      for (const segment of segments) {
+        folder += `${segment}/`;
+        entries[folder] ??= new Uint8Array(0);
+      }
+      entries[name] = data;
+    }
+    return entries;
+  }
+
   generateSync(): Buffer {
     let level: fflate.DeflateOptions['level'] = 6;
     const compressionOptions = this.options.compressionOptions as { level?: number } | undefined;
-    if (this.options.compression === 'STORE') {
+    // archiver style options used by the streaming WorkbookWriter: `{ store, zlib: { level } }`
+    const zlib = this.options.zlib as { level?: number } | undefined;
+    if (this.options.compression === 'STORE' || this.options.store === true) {
       level = 0;
     } else if (compressionOptions?.level !== undefined) {
       level = compressionOptions.level as fflate.DeflateOptions['level'];
+    } else if (zlib?.level !== undefined) {
+      level = zlib.level as fflate.DeflateOptions['level'];
     } else if (this.options.compressionLevel !== undefined) {
       level = this.options.compressionLevel as fflate.DeflateOptions['level'];
     }
-    return Buffer.from(fflate.zipSync(this.files, { level }));
+    return Buffer.from(fflate.zipSync(this.withFolderEntries(), { level }));
   }
 
   async generateAsync(): Promise<Buffer> {

@@ -1,8 +1,8 @@
-import BaseXform from '../base-xform';
-import CNvPrXform, { type CNvPrModel } from './c-nv-pr-xform';
-import CNvPicPrXform from './c-nv-pic-pr-xform';
-import type XmlStream from '../../../../utils/stream/xml-stream';
-import type { SaxNode } from '../base-xform';
+import BaseXform from '../base-xform.js';
+import CNvPrXform, { type CNvPrModel } from './c-nv-pr-xform.js';
+import CNvPicPrXform from './c-nv-pic-pr-xform.js';
+import type XmlStream from '../../../../utils/stream/xml-stream.js';
+import type { SaxNode } from '../base-xform.js';
 
 export type NvPicPrModel = CNvPrModel;
 

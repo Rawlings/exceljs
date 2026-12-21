@@ -1,9 +1,9 @@
-import BaseCellAnchorXform, { type CellAnchorModel } from './base-cell-anchor-xform';
-import StaticXform from '../static-xform';
+import BaseCellAnchorXform, { type CellAnchorModel } from './base-cell-anchor-xform.js';
+import StaticXform from '../static-xform.js';
 
-import CellPositionXform from './cell-position-xform';
-import PicXform from './pic-xform';
-import type XmlStream from '../../../../utils/stream/xml-stream';
+import CellPositionXform from './cell-position-xform.js';
+import PicXform from './pic-xform.js';
+import type XmlStream from '../../../../utils/stream/xml-stream.js';
 
 export type TwoCellAnchorModel = CellAnchorModel;
 
@@ -28,7 +28,7 @@ class TwoCellAnchorXform extends BaseCellAnchorXform {
   }
 
   override render(xmlStream: XmlStream, model: TwoCellAnchorModel) {
-    xmlStream.openNode(this.tag, { editAs: model.range?.editAs ?? 'oneCell' });
+    xmlStream.openNode(this.tag, { editAs: model.range?.editAs || 'oneCell' });
 
     this.map['xdr:from'].render(xmlStream, model.range?.tl);
     this.map['xdr:to'].render(xmlStream, model.range?.br);

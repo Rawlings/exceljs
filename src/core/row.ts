@@ -1,9 +1,8 @@
-import _ from '../utils/helpers/under-dash';
-import * as Enums from './enums';
-import colCache from '../utils/data/col-cache';
-import { Cell, type Style, type CellValue, type CellModel, type CellValueModel } from './cell';
-import { copyStyle } from '../utils/helpers/copy-style';
-import type { WorksheetLike, RowLike, EachRowOptions } from './internal-types';
+import _ from '../utils/helpers/under-dash.js';
+import * as Enums from './enums.js';
+import colCache from '../utils/data/col-cache.js';
+import { Cell, type Style, type CellValue, type CellModel, type CellValueModel } from './cell.js';
+import type { WorksheetLike, RowLike, EachRowOptions } from './internal-types.js';
 
 export type RowValues = CellValue[] | { [key: string]: CellValue } | undefined | null;
 
@@ -27,7 +26,8 @@ export class Row implements RowLike {
   style: Partial<Style>;
   _hidden: boolean | undefined;
   _outlineLevel: number | undefined;
-  _height: number | undefined;
+  // plain property (not an accessor): rows only carry a custom height when one is set
+  declare height: number | undefined;
 
   constructor(worksheet: WorksheetLike, number: number) {
     this._worksheet = worksheet;
@@ -75,26 +75,22 @@ export class Row implements RowLike {
 
   // get cell by key, letter or column number
   getCell(col: number | string): Cell {
-    if (typeof col === 'number') {
-      let cell = this._cells[col - 1];
-      if (!cell) {
-        const column = this._worksheet.getColumn?.(col);
-        const address = colCache.encodeAddress(this._number, col);
-        cell = new Cell(this, column, address);
-        this._cells[col - 1] = cell;
-      }
-      return cell;
-    }
-
+    let colNumber: number;
     if (typeof col === 'string') {
-      const colOption = this._worksheet.getColumn?.(col);
-      if (colOption && typeof colOption.number === 'number') {
-        return this.getCell(colOption.number);
-      }
-      const address = colCache.decodeAddress(col);
-      return this.getCell(address.col);
+      // is it a key?
+      const column = this._worksheet.getColumnKey?.(col);
+      colNumber = column ? column.number : colCache.l2n(col);
+    } else {
+      colNumber = col;
     }
-    throw new Error(`Invalid column key/number: ${String(col)}`);
+    return (
+      this._cells[colNumber - 1] ??
+      this.getCellEx({
+        address: colCache.encodeAddress(this._number, colNumber),
+        row: this._number,
+        col: colNumber,
+      })
+    );
   }
 
   // remove cell(s) and shift all higher cells down by count
@@ -122,8 +118,6 @@ export class Row implements RowLike {
           cDst.note = undefined;
         }
       }
-      const actualDeleteCount = Math.min(count, Math.max(0, nEnd - start + 1));
-      this._cells.length = nEnd - actualDeleteCount + inserts.length;
     } else if (nExpand > 0) {
       // insert new cells
       for (i = nEnd; i >= nKeep; i--) {
@@ -139,7 +133,7 @@ export class Row implements RowLike {
       }
     }
 
-    // handle insert values
+    // now add the new values
     for (i = 0; i < inserts.length; i++) {
       cDst = this.getCell(start + i);
       cDst.value = inserts[i] as CellValue;
@@ -221,9 +215,15 @@ export class Row implements RowLike {
         }
       });
     } else {
-      // object literal - { A: 1, B: 2 } or { 1: 1, 2: 2 }
-      Object.keys(value).forEach((key) => {
-        this.getCell(key).value = value[key];
+      // assume object with column keys
+      this._worksheet.eachColumnKey?.((column, key) => {
+        if (value[key] !== undefined) {
+          this.getCellEx({
+            address: colCache.encodeAddress(this._number, column.number),
+            row: this._number,
+            col: column.number,
+          }).value = value[key];
+        }
       });
     }
   }
@@ -321,7 +321,7 @@ export class Row implements RowLike {
   }
 
   get outlineLevel() {
-    return this._outlineLevel ?? 0;
+    return this._outlineLevel || 0;
   }
 
   set outlineLevel(value) {
@@ -334,42 +334,21 @@ export class Row implements RowLike {
     );
   }
 
-  // =========================================================================
-  get height() {
-    return this._height;
-  }
-
-  set height(value: number | undefined) {
-    const isCustom = value !== undefined;
-    if (this._worksheet.properties) {
-      this._worksheet.properties.customRowHeight = isCustom;
-    }
-    this._height = value;
-  }
-
-  get min() {
+  // get the min and max column number for the non-null cells in this row or null
+  get dimensions() {
     let min = 0;
-    this._cells.forEach((cell) => {
-      if (cell) {
-        min = min ? Math.min(min, cell.col) : cell.col;
-      }
-    });
-    return min;
-  }
-
-  get max() {
     let max = 0;
     this._cells.forEach((cell) => {
-      if (cell) {
-        max = Math.max(max, cell.col);
+      if (cell && cell.type !== Enums.ValueType.Null) {
+        if (!min || min > cell.col) {
+          min = cell.col;
+        }
+        if (max < cell.col) {
+          max = cell.col;
+        }
       }
     });
-    return max;
-  }
-
-  get dimensions() {
-    const { min, max } = this;
-    return min && max ? { min, max } : null;
+    return min > 0 ? { min, max } : null;
   }
 
   // =========================================================================
@@ -382,14 +361,18 @@ export class Row implements RowLike {
       if (cell) {
         const cellModel = cell.model;
         if (cellModel) {
+          if (!min || min > cell.col) {
+            min = cell.col;
+          }
+          if (max < cell.col) {
+            max = cell.col;
+          }
           cells.push(cellModel);
-          min = min ? Math.min(min, cell.col) : cell.col;
-          max = Math.max(max, cell.col);
         }
       }
     });
 
-    return cells.length
+    return this.height || cells.length
       ? {
           cells,
           number: this.number,
@@ -408,6 +391,9 @@ export class Row implements RowLike {
     if (!value) {
       this._cells = [];
       return;
+    }
+    if (value.number !== this._number) {
+      throw new Error('Invalid row number in model');
     }
     this._cells = [];
     let previousAddress: { row: number; col: number; address: string } | undefined;
@@ -443,13 +429,13 @@ export class Row implements RowLike {
     if (value.height) {
       this.height = value.height;
     } else {
-      delete this.height;
+      this.height = undefined;
     }
 
     this.hidden = value.hidden;
     this.outlineLevel = value.outlineLevel || 0;
 
-    this.style = copyStyle(value.style);
+    this.style = (value.style && JSON.parse(JSON.stringify(value.style))) || {};
   }
 }
 

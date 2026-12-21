@@ -1,24 +1,24 @@
 import fs from 'node:fs';
 import { PassThrough } from 'node:stream';
 import { buffer } from 'node:stream/consumers';
-import { ZipWriter } from '../utils/stream/zip';
+import { ZipWriter } from '../utils/stream/zip.js';
 
-import { RelType } from '../formats/xlsx/rel-type';
-import StylesXform from '../formats/xlsx/xml/style/styles-xform';
-import SharedStrings from '../utils/data/shared-strings';
-import { DefinedNames } from '../core/defined-names';
+import { RelType } from '../formats/xlsx/rel-type.js';
+import StylesXform from '../formats/xlsx/xml/style/styles-xform.js';
+import SharedStrings from '../utils/data/shared-strings.js';
+import { DefinedNames } from '../core/defined-names.js';
 
-import CoreXform from '../formats/xlsx/xml/core/core-xform';
-import RelationshipsXform from '../formats/xlsx/xml/core/relationships-xform';
-import ContentTypesXform from '../formats/xlsx/xml/core/content-types-xform';
-import AppXform from '../formats/xlsx/xml/core/app-xform';
-import WorkbookXform, { type WorkbookXformModel } from '../formats/xlsx/xml/book/workbook-xform';
-import SharedStringsXform from '../formats/xlsx/xml/strings/shared-strings-xform';
+import CoreXform from '../formats/xlsx/xml/core/core-xform.js';
+import RelationshipsXform from '../formats/xlsx/xml/core/relationships-xform.js';
+import ContentTypesXform from '../formats/xlsx/xml/core/content-types-xform.js';
+import AppXform from '../formats/xlsx/xml/core/app-xform.js';
+import WorkbookXform, { type WorkbookXformModel } from '../formats/xlsx/xml/book/workbook-xform.js';
+import SharedStringsXform from '../formats/xlsx/xml/strings/shared-strings-xform.js';
 
-import WorksheetWriter from './worksheet-writer';
-import type { AutoFilter, AddWorksheetOptions } from '../core/worksheet';
+import WorksheetWriter from './worksheet-writer.js';
+import type { AutoFilter, AddWorksheetOptions } from '../core/worksheet.js';
 
-import theme1Xml from '../formats/xlsx/theme1';
+import theme1Xml from '../formats/xlsx/theme1.js';
 
 function commitWorksheet(worksheet: WorksheetWriter | undefined) {
   if (!worksheet) {
@@ -83,14 +83,14 @@ export class WorkbookWriter {
   constructor(options?: WorkbookWriterOptions) {
     options = options ?? {};
 
-    this.created = options.created ?? new Date();
-    this.modified = options.modified ?? this.created;
-    this.creator = options.creator ?? 'ExcelJS';
-    this.lastModifiedBy = options.lastModifiedBy ?? 'ExcelJS';
+    this.created = options.created || new Date();
+    this.modified = options.modified || this.created;
+    this.creator = options.creator || 'ExcelJS';
+    this.lastModifiedBy = options.lastModifiedBy || 'ExcelJS';
     this.lastPrinted = options.lastPrinted;
 
     // using shared strings creates a smaller xlsx file but may use more memory
-    this.useSharedStrings = options.useSharedStrings ?? false;
+    this.useSharedStrings = options.useSharedStrings || false;
     this.sharedStrings = new SharedStrings();
 
     // style manager
@@ -155,11 +155,9 @@ export class WorkbookWriter {
   async commit() {
     // commit all worksheets, then add suplimentary files
     await this.promise;
-    await this._commitWorksheets();
     await this.addMedia();
+    await this._commitWorksheets();
     await Promise.all([
-      this.addOfficeRels(),
-      this.addThemes(),
       this.addContentTypes(),
       this.addApp(),
       this.addCore(),
@@ -209,8 +207,8 @@ export class WorkbookWriter {
     // shared string handling
     // in fact, it's even possible to switch it mid-sheet
     const opts = options ?? {};
-    const useSharedStrings: boolean =
-      typeof opts.useSharedStrings === 'boolean' ? opts.useSharedStrings : this.useSharedStrings;
+    const useSharedStrings =
+      opts.useSharedStrings !== undefined ? opts.useSharedStrings : this.useSharedStrings;
 
     let properties = opts.properties;
     if (opts.tabColor) {
@@ -225,7 +223,7 @@ export class WorkbookWriter {
     }
 
     const id = this.nextId;
-    name = name ?? `sheet${id}`;
+    name = name || `sheet${id}`;
 
     const worksheet = new WorksheetWriter({
       id,
@@ -320,6 +318,8 @@ export class WorkbookWriter {
           const dataimg64 = medium.base64;
           const content = dataimg64.slice(dataimg64.indexOf(',') + 1);
           this.zip.append(content, { name: filename, base64: true });
+        } else {
+          throw new Error('Unsupported media');
         }
       } else {
         throw new Error('Unsupported media');

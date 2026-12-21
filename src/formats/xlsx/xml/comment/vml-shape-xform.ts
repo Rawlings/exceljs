@@ -1,8 +1,8 @@
-import BaseXform from '../base-xform';
-import VmlTextboxXform from './vml-textbox-xform';
-import VmlClientDataXform from './vml-client-data-xform';
-import type XmlStream from '../../../../utils/stream/xml-stream';
-import type { SaxNode } from '../base-xform';
+import BaseXform from '../base-xform.js';
+import VmlTextboxXform from './vml-textbox-xform.js';
+import VmlClientDataXform from './vml-client-data-xform.js';
+import type XmlStream from '../../../../utils/stream/xml-stream.js';
+import type { SaxNode } from '../base-xform.js';
 
 export interface VmlShapeModel {
   [key: string]: unknown;
@@ -93,12 +93,17 @@ class VmlShapeXform extends BaseXform {
       return true;
     }
     switch (name) {
-      case this.tag:
-        this.model.margins.inset = this.map['v:textbox'].model?.inset;
-        this.model.protection = this.map['x:ClientData'].model?.protection;
-        this.model.anchor = this.map['x:ClientData'].model?.anchor;
-        this.model.editAs = this.map['x:ClientData'].model?.editAs;
+      case this.tag: {
+        // NB: an absent child model is `null` (see BaseXform.reset) and is propagated as-is,
+        // rather than turned into `undefined`, to keep the parsed model shape of the reference.
+        const textbox = this.map['v:textbox'].model;
+        const clientData = this.map['x:ClientData'].model;
+        this.model.margins.inset = textbox && textbox.inset;
+        this.model.protection = clientData && clientData.protection;
+        this.model.anchor = clientData && clientData.anchor;
+        this.model.editAs = clientData && clientData.editAs;
         return false;
+      }
       default:
         return true;
     }

@@ -1,4 +1,4 @@
-import type { Color, Style } from './cell';
+import type { Color, Style } from './cell.js';
 
 export type CellIsOperators = 'equal' | 'greaterThan' | 'lessThan' | 'between';
 

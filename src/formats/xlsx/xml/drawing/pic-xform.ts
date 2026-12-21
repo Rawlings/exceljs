@@ -1,12 +1,12 @@
-import BaseXform from '../base-xform';
-import StaticXform from '../static-xform';
+import BaseXform from '../base-xform.js';
+import StaticXform from '../static-xform.js';
 
-import BlipFillXform, { type BlipFillModel } from './blip-fill-xform';
-import NvPicPrXform, { type NvPicPrModel } from './nv-pic-pr-xform';
+import BlipFillXform, { type BlipFillModel } from './blip-fill-xform.js';
+import NvPicPrXform, { type NvPicPrModel } from './nv-pic-pr-xform.js';
 
-import spPrJSON from './sp-pr';
-import type XmlStream from '../../../../utils/stream/xml-stream';
-import type { SaxNode } from '../base-xform';
+import spPrJSON from './sp-pr.js';
+import type XmlStream from '../../../../utils/stream/xml-stream.js';
+import type { SaxNode } from '../base-xform.js';
 
 export interface PicModel extends NvPicPrModel, BlipFillModel {
   index?: number;

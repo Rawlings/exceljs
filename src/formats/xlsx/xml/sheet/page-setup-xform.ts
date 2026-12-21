@@ -1,7 +1,7 @@
-import _ from '../../../../utils/helpers/under-dash';
-import BaseXform from '../base-xform';
-import type XmlStream from '../../../../utils/stream/xml-stream';
-import type { SaxNode } from '../base-xform';
+import _ from '../../../../utils/helpers/under-dash.js';
+import BaseXform from '../base-xform.js';
+import type XmlStream from '../../../../utils/stream/xml-stream.js';
+import type { SaxNode } from '../base-xform.js';
 
 export interface PageSetupModel {
   paperSize?: number;
@@ -68,17 +68,17 @@ class PageSetupXform extends BaseXform {
     if (model) {
       const attributes = {
         paperSize: model.paperSize,
-        pageOrder: pageOrderToXml(model.pageOrder),
-        scale: model.scale,
-        fitToWidth: model.fitToWidth,
-        fitToHeight: model.fitToHeight,
         orientation: model.orientation,
         horizontalDpi: model.horizontalDpi,
         verticalDpi: model.verticalDpi,
+        pageOrder: pageOrderToXml(model.pageOrder),
         blackAndWhite: booleanToXml(model.blackAndWhite),
         draft: booleanToXml(model.draft),
         cellComments: cellCommentsToXml(model.cellComments),
         errors: errorsToXml(model.errors),
+        scale: model.scale,
+        fitToWidth: model.fitToWidth,
+        fitToHeight: model.fitToHeight,
         firstPageNumber: model.firstPageNumber,
         useFirstPageNumber: booleanToXml(model.firstPageNumber),
         usePrinterDefaults: booleanToXml(model.usePrinterDefaults),

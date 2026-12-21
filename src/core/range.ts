@@ -1,4 +1,4 @@
-import colCache from '../utils/data/col-cache';
+import colCache from '../utils/data/col-cache.js';
 
 export interface Location {
   top: number;
@@ -122,7 +122,7 @@ export class Range {
         } else {
           // [sheetName!]tl:br
           const tlbr = colCache.decodeEx(String(value));
-          if (tlbr.top !== undefined) {
+          if (tlbr.top) {
             this.model = {
               top: tlbr.top,
               left: tlbr.left ?? 0,

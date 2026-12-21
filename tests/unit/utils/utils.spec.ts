@@ -65,3 +65,18 @@ describe('utils', () => {
     });
   });
 });
+
+describe('utils (original exceljs parity)', () => {
+  it('parsePath without a separator has an empty path', () => {
+    expect(utils.parsePath('c.xml')).to.deep.equal({ path: '', name: 'c.xml' });
+    expect(utils.parsePath('xl/worksheets/sheet1.xml')).to.deep.equal({
+      path: 'xl/worksheets',
+      name: 'sheet1.xml',
+    });
+  });
+
+  it('xmlEncodeText escapes quotes and apostrophes like xmlEncode', () => {
+    expect(utils.xmlEncodeText('a<b>&"\'')).to.equal('a&lt;b&gt;&amp;&quot;&apos;');
+    expect(utils.xmlEncodeText('a<b>&"\'')).to.equal(utils.xmlEncode('a<b>&"\''));
+  });
+});

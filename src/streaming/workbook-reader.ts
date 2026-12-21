@@ -1,102 +1,17 @@
 import { EventEmitter } from 'node:events';
 import { Readable } from 'node:stream';
 import fs from 'node:fs';
-import { XMLParser } from 'fast-xml-parser';
-import { unzip } from '../utils/stream/zip';
-import iterateStream from '../utils/stream/iterate-stream';
+import { unzip } from '../utils/stream/zip.js';
+import iterateStream from '../utils/stream/iterate-stream.js';
+import parseSax from '../utils/helpers/parse-sax.js';
 
-import StyleManager from '../formats/xlsx/xml/style/styles-xform';
-import WorkbookXform, { type WorkbookXformModel } from '../formats/xlsx/xml/book/workbook-xform';
-import RelationshipsXform from '../formats/xlsx/xml/core/relationships-xform';
-import type { RelationshipModel } from '../formats/xlsx/xml/core/relationship-xform';
+import StyleManager from '../formats/xlsx/xml/style/styles-xform.js';
+import WorkbookXform, { type WorkbookXformModel } from '../formats/xlsx/xml/book/workbook-xform.js';
+import RelationshipsXform from '../formats/xlsx/xml/core/relationships-xform.js';
+import type { RelationshipModel } from '../formats/xlsx/xml/core/relationship-xform.js';
 
-import { WorksheetReader } from './worksheet-reader';
-import HyperlinkReader from './hyperlink-reader';
-
-// ---------------------------------------------------------------------------
-// Internal helpers
-// ---------------------------------------------------------------------------
-
-const textDecoder = new TextDecoder('utf-8');
-
-function decodeChunk(chunk: unknown): string {
-  if (typeof chunk === 'string') return chunk;
-  if (chunk instanceof Uint8Array) return textDecoder.decode(chunk);
-  if (Buffer.isBuffer(chunk)) return textDecoder.decode(chunk);
-  return String(chunk);
-}
-
-async function collectXml(iterable: AsyncIterable<unknown>): Promise<string> {
-  const parts: string[] = [];
-  for await (const chunk of iterable) {
-    parts.push(decodeChunk(chunk));
-  }
-  return parts.join('');
-}
-
-/** Safely extract text from a fast-xml-parser node value. */
-function getNodeText(val: unknown): string {
-  if (val === undefined || val === null) return '';
-  if (typeof val === 'string' || typeof val === 'number' || typeof val === 'boolean') {
-    return String(val);
-  }
-  if (typeof val === 'object' && '#text' in val) {
-    return String(val['#text']);
-  }
-  return '';
-}
-
-// Shared parser for sharedStrings.xml
-const sharedStringsParser = new XMLParser({
-  ignoreAttributes: false,
-  attributeNamePrefix: '',
-  parseAttributeValue: false,
-  htmlEntities: true,
-  trimValues: false,
-  parseTagValue: false,
-  textNodeName: '#text',
-  isArray: (name: string) => name === 'si' || name === 'r',
-});
-
-interface RawColor {
-  rgb?: string;
-  argb?: string;
-  theme?: number | string;
-}
-
-interface RawRPr {
-  b?: unknown;
-  i?: unknown;
-  u?: unknown;
-  outline?: unknown;
-  strike?: unknown;
-  sz?: string | number | { val?: string | number };
-  rFont?: string | { val?: string };
-  family?: string | number | { val?: string | number };
-  charset?: string | number | { val?: string | number };
-  vertAlign?: string | { val?: string };
-  color?: RawColor;
-}
-
-interface RawRun {
-  rPr?: RawRPr;
-  t?: unknown;
-}
-
-interface RawSi {
-  t?: unknown;
-  r?: RawRun | RawRun[];
-}
-
-interface RawSstDoc {
-  sst?: {
-    si?: RawSi | RawSi[];
-  };
-}
-
-function isRawSstDoc(val: unknown): val is RawSstDoc {
-  return typeof val === 'object' && val !== null && 'sst' in val;
-}
+import { WorksheetReader } from './worksheet-reader.js';
+import HyperlinkReader from './hyperlink-reader.js';
 
 // ---------------------------------------------------------------------------
 // WorkbookReader
@@ -117,6 +32,11 @@ interface ParseEvent {
 }
 
 type ParseItem = ParseEvent | { index: number; text: unknown };
+
+interface RichTextRun {
+  font: Record<string, unknown> | null;
+  text: string | null;
+}
 
 interface ZipEntryStream extends Readable {
   path: string;
@@ -141,7 +61,7 @@ export class WorkbookReader extends EventEmitter {
 
     this.options = {
       worksheets: 'emit',
-      sharedStrings: 'ignore',
+      sharedStrings: 'cache',
       hyperlinks: 'ignore',
       styles: 'ignore',
       entries: 'ignore',
@@ -196,7 +116,11 @@ export class WorkbookReader extends EventEmitter {
 
   async *[Symbol.asyncIterator]() {
     for await (const item of this.parse(undefined, undefined)) {
-      if ('eventType' in item && item.eventType === 'worksheet') {
+      if (
+        'eventType' in item &&
+        item.eventType === 'worksheet' &&
+        item.value instanceof WorksheetReader
+      ) {
         yield item.value;
       }
     }
@@ -206,7 +130,7 @@ export class WorkbookReader extends EventEmitter {
     input?: string | Readable,
     options?: WorkbookStreamReaderOptions,
   ): AsyncGenerator<ParseItem> {
-    if (options) this.options = { ...this.options, ...options };
+    if (options) this.options = options;
     const stream = (this.stream = this._getStream(input ?? this.input));
     const chunks: Uint8Array[] = [];
     for await (const chunk of stream) {
@@ -218,69 +142,43 @@ export class WorkbookReader extends EventEmitter {
     }
     const files = unzip(Buffer.concat(chunks));
 
-    // 1. Relationships
-    const relsBuf = files['xl/_rels/workbook.xml.rels'];
-    if (relsBuf) {
-      const relsEntry = Object.assign(Readable.from(relsBuf), {
-        path: 'xl/_rels/workbook.xml.rels',
-      });
-      await this._parseRels(relsEntry);
-    }
+    // worksheets, deferred for parsing after shared strings reading
+    const waitingWorkSheets: { sheetNo: string; entry: ZipEntryStream }[] = [];
 
-    // 2. Workbook structure / properties
-    const workbookBuf = files['xl/workbook.xml'];
-    if (workbookBuf) {
-      const workbookEntry = Object.assign(Readable.from(workbookBuf), {
-        path: 'xl/workbook.xml',
-      });
-      await this._parseWorkbook(workbookEntry);
-    }
-
-    // 3. Styles
-    const stylesBuf = files['xl/styles.xml'];
-    if (stylesBuf) {
-      const stylesEntry = Object.assign(Readable.from(stylesBuf), {
-        path: 'xl/styles.xml',
-      });
-      await this._parseStyles(stylesEntry);
-    }
-
-    // 4. Shared strings
-    const sstBuf = files['xl/sharedStrings.xml'];
-    if (sstBuf) {
-      const sstEntry = Object.assign(Readable.from(sstBuf), {
-        path: 'xl/sharedStrings.xml',
-      });
-      yield* this._parseSharedStrings(sstEntry);
-    }
-
-    // 5. Hyperlinks
     for (const [path, buf] of Object.entries(files)) {
-      if (path.endsWith('/')) continue;
-      const match = path.match(/xl\/worksheets\/_rels\/sheet(\d+)[.]xml\.rels/);
-      if (match) {
-        const sheetNo = match[1];
-        const entry = Object.assign(Readable.from(buf), { path });
-        yield* this._parseHyperlinks(iterateStream(entry), sheetNo);
+      const entry: ZipEntryStream = Object.assign(Readable.from(buf), { path });
+      let match: RegExpMatchArray | null;
+      switch (path) {
+        case '_rels/.rels':
+          break;
+        case 'xl/_rels/workbook.xml.rels':
+          await this._parseRels(entry);
+          break;
+        case 'xl/workbook.xml':
+          await this._parseWorkbook(entry);
+          break;
+        case 'xl/sharedStrings.xml':
+          yield* this._parseSharedStrings(entry);
+          break;
+        case 'xl/styles.xml':
+          await this._parseStyles(entry);
+          break;
+        default:
+          if ((match = path.match(/xl\/worksheets\/sheet(\d+)[.]xml/))) {
+            const sheetNo = match[1] as string;
+            if (this.sharedStrings && this.workbookRels) {
+              yield* this._parseWorksheet(iterateStream(entry), sheetNo);
+            } else {
+              waitingWorkSheets.push({ sheetNo, entry });
+            }
+          } else if ((match = path.match(/xl\/worksheets\/_rels\/sheet(\d+)[.]xml.rels/))) {
+            yield* this._parseHyperlinks(iterateStream(entry), match[1] as string);
+          }
+          break;
       }
     }
 
-    // 6. Worksheets (ordered by sheet index)
-    const worksheetPaths = Object.keys(files).filter((path) =>
-      /xl\/worksheets\/sheet\d+[.]xml$/.test(path),
-    );
-    worksheetPaths.sort((a, b) => {
-      const numA = parseInt(a.match(/sheet(\d+)[.]xml/)?.[1] ?? '0', 10);
-      const numB = parseInt(b.match(/sheet(\d+)[.]xml/)?.[1] ?? '0', 10);
-      return numA - numB;
-    });
-
-    for (const path of worksheetPaths) {
-      const buf = files[path];
-      if (!buf) continue;
-      const match = path.match(/xl\/worksheets\/sheet(\d+)[.]xml/);
-      const sheetNo = match ? match[1] : '';
-      const entry = Object.assign(Readable.from(buf), { path });
+    for (const { sheetNo, entry } of waitingWorkSheets) {
       yield* this._parseWorksheet(iterateStream(entry), sheetNo);
     }
   }
@@ -313,93 +211,112 @@ export class WorkbookReader extends EventEmitter {
 
   async *_parseSharedStrings(entry: ZipEntryStream) {
     this._emitEntry({ type: 'shared-strings' });
-
     switch (this.options.sharedStrings) {
       case 'cache':
         this.sharedStrings = [];
         break;
       case 'emit':
         break;
-      case 'ignore':
-      case undefined:
       default:
         return;
     }
 
-    const xml = await collectXml(iterateStream(entry));
-    if (!xml) return;
-
-    const rawDoc: unknown = sharedStringsParser.parse(xml);
-    if (!isRawSstDoc(rawDoc)) return;
-    const sst = rawDoc.sst;
-    if (!sst?.si) return;
-
+    let text: string | null = null;
+    let richText: RichTextRun[] = [];
     let index = 0;
-    const items = Array.isArray(sst.si) ? sst.si : [sst.si];
-    for (const si of items) {
-      let text: string | null = null;
-      const richText: { font: Record<string, unknown> | null; text: string | null }[] = [];
-
-      // Plain text: <si><t>...</t></si>
-      if (si.t !== undefined) {
-        text = getNodeText(si.t);
-      }
-
-      // Rich text runs: <si><r>...</r></si>
-      if (si.r) {
-        const runs = Array.isArray(si.r) ? si.r : [si.r];
-        for (const run of runs) {
-          let font: Record<string, unknown> | null = null;
-          const rPr = run.rPr;
-          if (rPr) {
-            font = {};
-            if (rPr.b !== undefined) font.bold = true;
-            if (rPr.i !== undefined) font.italic = true;
-            if (rPr.u !== undefined) font.underline = true;
-            if (rPr.outline !== undefined) font.outline = true;
-            if (rPr.strike !== undefined) font.strike = true;
-            if (rPr.sz !== undefined) {
-              const szVal = typeof rPr.sz === 'object' ? rPr.sz.val : rPr.sz;
-              font.size = parseInt(String(szVal ?? '0'), 10);
+    let font: Record<string, unknown> | null = null;
+    for await (const events of parseSax(iterateStream(entry))) {
+      for (const event of events) {
+        if (event.eventType === 'opentag') {
+          const node = event.value;
+          switch (node.name) {
+            case 'b':
+              font = font ?? {};
+              font.bold = true;
+              break;
+            case 'charset':
+              font = font ?? {};
+              font.charset = parseInt(node.attributes.val ?? '', 10);
+              break;
+            case 'color': {
+              font = font ?? {};
+              const color: Record<string, unknown> = {};
+              font.color = color;
+              if (node.attributes.rgb) {
+                color.argb = node.attributes.rgb;
+              }
+              if (node.attributes.val) {
+                color.argb = node.attributes.val;
+              }
+              if (node.attributes.theme) {
+                color.theme = node.attributes.theme;
+              }
+              break;
             }
-            if (rPr.rFont !== undefined) {
-              font.name =
-                typeof rPr.rFont === 'object'
-                  ? (rPr.rFont.val ?? getNodeText(rPr.rFont))
-                  : rPr.rFont;
-            }
-            if (rPr.family !== undefined) {
-              const familyVal = typeof rPr.family === 'object' ? rPr.family.val : rPr.family;
-              font.family = parseInt(String(familyVal ?? '0'), 10);
-            }
-            if (rPr.charset !== undefined) {
-              const charsetVal = typeof rPr.charset === 'object' ? rPr.charset.val : rPr.charset;
-              font.charset = parseInt(String(charsetVal ?? '0'), 10);
-            }
-            if (rPr.vertAlign !== undefined) {
-              font.vertAlign =
-                typeof rPr.vertAlign === 'object' ? rPr.vertAlign.val : rPr.vertAlign;
-            }
-            if (rPr.color !== undefined) {
-              const colorObj: Record<string, unknown> = {};
-              if (rPr.color.rgb) colorObj.argb = rPr.color.rgb;
-              if (rPr.color.argb) colorObj.argb = rPr.color.argb;
-              if (rPr.color.theme !== undefined) colorObj.theme = rPr.color.theme;
-              font.color = colorObj;
-            }
+            case 'family':
+              font = font ?? {};
+              font.family = parseInt(node.attributes.val ?? '', 10);
+              break;
+            case 'i':
+              font = font ?? {};
+              font.italic = true;
+              break;
+            case 'outline':
+              font = font ?? {};
+              font.outline = true;
+              break;
+            case 'rFont':
+              font = font ?? {};
+              font.name = node.attributes.val;
+              break;
+            case 'si':
+              font = null;
+              richText = [];
+              text = null;
+              break;
+            case 'sz':
+              font = font ?? {};
+              font.size = parseInt(node.attributes.val ?? '', 10);
+              break;
+            case 't':
+              text = null;
+              break;
+            case 'u':
+              font = font ?? {};
+              font.underline = true;
+              break;
+            case 'vertAlign':
+              font = font ?? {};
+              font.vertAlign = node.attributes.val;
+              break;
+            default:
+              break;
           }
+        } else if (event.eventType === 'text') {
+          text = text ? text + event.value : event.value;
+        } else {
+          switch (event.value.name) {
+            case 'r':
+              richText.push({ font, text });
 
-          const runText = run.t !== undefined ? getNodeText(run.t) : null;
-          richText.push({ font, text: runText });
+              font = null;
+              text = null;
+              break;
+            case 'si':
+              if (this.options.sharedStrings === 'cache') {
+                this.sharedStrings?.push(richText.length ? { richText } : text);
+              } else if (this.options.sharedStrings === 'emit') {
+                yield { index: index++, text: richText.length ? { richText } : text };
+              }
+
+              richText = [];
+              font = null;
+              text = null;
+              break;
+            default:
+              break;
+          }
         }
-      }
-
-      const value = richText.length > 0 ? { richText } : text;
-
-      if (this.options.sharedStrings === 'cache') {
-        this.sharedStrings?.push(value);
-      } else {
-        yield { index: index++, text: value };
       }
     }
   }

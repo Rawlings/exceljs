@@ -1,31 +1,7 @@
 import { EventEmitter } from 'node:events';
-import { XMLParser } from 'fast-xml-parser';
-import * as Enums from '../core/enums';
-import { RelType } from '../formats/xlsx/rel-type';
-
-// ---------------------------------------------------------------------------
-// Internal helpers
-// ---------------------------------------------------------------------------
-
-const textDecoder = new TextDecoder('utf-8');
-
-function decodeChunk(chunk: unknown): string {
-  if (typeof chunk === 'string') return chunk;
-  if (chunk instanceof Uint8Array) return textDecoder.decode(chunk);
-  if (Buffer.isBuffer(chunk)) return textDecoder.decode(chunk);
-  return String(chunk);
-}
-
-// Shared parser for relationships XML (xl/worksheets/_rels/sheetN.xml.rels)
-const relsParser = new XMLParser({
-  ignoreAttributes: false,
-  attributeNamePrefix: '',
-  parseAttributeValue: false,
-  htmlEntities: true,
-  trimValues: false,
-  parseTagValue: false,
-  isArray: (name: string) => name === 'Relationship',
-});
+import parseSax from '../utils/helpers/parse-sax.js';
+import * as Enums from '../core/enums.js';
+import { RelType } from '../formats/xlsx/rel-type.js';
 
 // ---------------------------------------------------------------------------
 // HyperlinkReader
@@ -34,8 +10,8 @@ const relsParser = new XMLParser({
 interface HyperlinkRelationship {
   type: number;
   rId: string;
-  target: string;
-  targetMode: string;
+  target: string | undefined;
+  targetMode: string | undefined;
 }
 
 export interface HyperlinkReaderOptions {
@@ -43,23 +19,6 @@ export interface HyperlinkReaderOptions {
   id?: number | string;
   iterator?: AsyncIterable<unknown>;
   options?: { hyperlinks?: string; [key: string]: unknown };
-}
-
-interface RawRel {
-  Id?: string;
-  Type?: string;
-  Target?: string;
-  TargetMode?: string;
-}
-
-interface RawDoc {
-  Relationships?: {
-    Relationship?: RawRel[];
-  };
-}
-
-function isRawDoc(obj: unknown): obj is RawDoc {
-  return typeof obj === 'object' && obj !== null && 'Relationships' in obj;
 }
 
 class HyperlinkReader extends EventEmitter {
@@ -79,7 +38,7 @@ class HyperlinkReader extends EventEmitter {
   }
 
   get count() {
-    return (this.hyperlinks && Object.keys(this.hyperlinks).length) ?? 0;
+    return this.hyperlinks ? Object.keys(this.hyperlinks).length : 0;
   }
 
   each(fn: (hyperlink: HyperlinkRelationship, rId: string) => void): void {
@@ -92,7 +51,6 @@ class HyperlinkReader extends EventEmitter {
     const { iterator, options } = this;
     let emitHyperlinks = false;
     let hyperlinks: Record<string, HyperlinkRelationship> | null = null;
-
     switch (options.hyperlinks) {
       case 'emit':
         emitHyperlinks = true;
@@ -100,37 +58,26 @@ class HyperlinkReader extends EventEmitter {
       case 'cache':
         this.hyperlinks = hyperlinks = {};
         break;
-      case undefined:
       default:
-        this.emit('finished');
-        return;
+        break;
     }
 
-    // Collect raw XML from the .rels stream
-    const parts: string[] = [];
-    for await (const chunk of iterator) {
-      parts.push(decodeChunk(chunk));
-    }
-    const xml = parts.join('');
-
-    if (!xml) {
+    if (!emitHyperlinks && !hyperlinks) {
       this.emit('finished');
       return;
     }
 
     try {
-      const parsed: unknown = relsParser.parse(xml);
-      if (isRawDoc(parsed)) {
-        const relationships = parsed.Relationships;
-
-        if (relationships && Array.isArray(relationships.Relationship)) {
-          for (const rel of relationships.Relationship) {
-            if (rel.Type === RelType.Hyperlink) {
+      for await (const events of parseSax(iterator)) {
+        for (const event of events) {
+          if (event.eventType === 'opentag' && event.value.name === 'Relationship') {
+            const { attributes } = event.value;
+            if (attributes.Type === RelType.Hyperlink) {
               const relationship: HyperlinkRelationship = {
                 type: Enums.RelationshipType.Styles,
-                rId: typeof rel.Id === 'string' ? rel.Id : '',
-                target: typeof rel.Target === 'string' ? rel.Target : '',
-                targetMode: typeof rel.TargetMode === 'string' ? rel.TargetMode : '',
+                rId: attributes.Id ?? '',
+                target: attributes.Target,
+                targetMode: attributes.TargetMode,
               };
               if (emitHyperlinks) {
                 this.emit('hyperlink', relationship);
@@ -141,7 +88,6 @@ class HyperlinkReader extends EventEmitter {
           }
         }
       }
-
       this.emit('finished');
     } catch (error) {
       this.emit('error', error);

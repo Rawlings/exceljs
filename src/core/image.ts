@@ -1,6 +1,6 @@
-import colCache from '../utils/data/col-cache';
-import { Anchor } from './anchor';
-import type { AnchorWorksheet, AnchorModel } from './anchor';
+import colCache from '../utils/data/col-cache.js';
+import { Anchor } from './anchor.js';
+import type { AnchorWorksheet, AnchorModel } from './anchor.js';
 
 export interface Image {
   extension: 'jpeg' | 'png' | 'gif' | 'JPEG' | 'PNG' | 'GIF';
@@ -55,63 +55,51 @@ export interface ImageModel {
   type: ImageType;
   imageId: number;
   range?: string | ImageRangeInput;
-  hyperlinks?: unknown;
+  hyperlinks?: Partial<ImageHyperlinkValue>;
 }
 
 export class WorksheetImage {
   worksheet: AnchorWorksheet | undefined;
-  type: ImageType | undefined;
-  imageId: number | undefined;
-  range: ImageRangeInternal | undefined;
+  // assigned through the `model` setter (as in the original), hence `declare`
+  declare type: ImageType | undefined;
+  declare imageId: number;
+  declare range: ImageRangeInternal | undefined;
 
-  constructor(worksheet?: AnchorWorksheet, model?: ImageModel | Media | Record<string, unknown>) {
+  constructor(worksheet: AnchorWorksheet | undefined, model: ImageModel) {
     this.worksheet = worksheet;
-    if (model) {
-      this.model = model;
-    }
+    this.model = model;
   }
 
-  get model(): ImageModel {
+  get model() {
     switch (this.type) {
       case 'background':
         return {
           type: this.type,
-          imageId: this.imageId ?? 0,
+          imageId: this.imageId,
         };
-      case 'image':
+      case 'image': {
+        const { range } = this;
+        if (!range) {
+          throw new Error('Invalid Image Type');
+        }
         return {
           type: this.type,
-          imageId: this.imageId ?? 0,
+          imageId: this.imageId,
+          hyperlinks: range.hyperlinks,
           range: {
-            tl: this.range?.tl.model ?? {
-              col: 0,
-              row: 0,
-              nativeCol: 0,
-              nativeRow: 0,
-              nativeColOff: 0,
-              nativeRowOff: 0,
-            },
-            br: this.range?.br?.model,
-            ext: this.range?.ext,
-            editAs: this.range?.editAs,
+            tl: range.tl.model,
+            br: range.br?.model,
+            ext: range.ext,
+            editAs: range.editAs,
           },
-          hyperlinks: this.range?.hyperlinks,
         };
-      case undefined:
+      }
       default:
         throw new Error('Invalid Image Type');
     }
   }
 
-  set model(value: ImageModel | Media | Record<string, unknown>) {
-    const type =
-      'type' in value && (value.type === 'background' || value.type === 'image')
-        ? value.type
-        : undefined;
-    const imageId =
-      'imageId' in value && typeof value.imageId === 'number' ? value.imageId : undefined;
-    const range = 'range' in value ? value.range : undefined;
-    const hyperlinks = 'hyperlinks' in value ? value.hyperlinks : undefined;
+  set model({ type, imageId, range, hyperlinks }: ImageModel) {
     this.type = type;
     this.imageId = imageId;
 
@@ -127,48 +115,13 @@ export class WorksheetImage {
           br: new Anchor(this.worksheet, { col: right, row: bottom }, 0),
           editAs: 'oneCell',
         };
-      } else if (range && typeof range === 'object' && 'tl' in range) {
-        const tlVal = range.tl;
-        const tlAnchor =
-          tlVal instanceof Anchor
-            ? tlVal
-            : new Anchor(
-                this.worksheet,
-                typeof tlVal === 'object' && tlVal !== null ? tlVal : undefined,
-                0,
-              );
-        const brVal = 'br' in range ? range.br : undefined;
-        const brAnchor = brVal
-          ? brVal instanceof Anchor
-            ? brVal
-            : new Anchor(this.worksheet, typeof brVal === 'object' ? brVal : undefined, 0)
-          : undefined;
-        const extObj =
-          'ext' in range && typeof range.ext === 'object' && range.ext !== null
-            ? range.ext
-            : undefined;
-        let extVal: { width: number; height: number } | undefined;
-        if (
-          extObj &&
-          'width' in extObj &&
-          'height' in extObj &&
-          typeof extObj.width === 'number' &&
-          typeof extObj.height === 'number'
-        ) {
-          extVal = { width: extObj.width, height: extObj.height };
-        }
-        const editAsVal =
-          'editAs' in range && typeof range.editAs === 'string' ? range.editAs : undefined;
-        const hyperlinksVal =
-          'hyperlinks' in range && typeof range.hyperlinks === 'object' && range.hyperlinks !== null
-            ? (range.hyperlinks as Partial<ImageHyperlinkValue>)
-            : undefined;
+      } else if (range) {
         this.range = {
-          tl: tlAnchor,
-          br: brAnchor,
-          ext: extVal,
-          editAs: editAsVal,
-          hyperlinks: hyperlinks && typeof hyperlinks === 'object' ? hyperlinks : hyperlinksVal,
+          tl: new Anchor(this.worksheet, range.tl, 0),
+          br: range.br && new Anchor(this.worksheet, range.br, 0),
+          ext: range.ext,
+          editAs: range.editAs,
+          hyperlinks: hyperlinks || range.hyperlinks,
         };
       }
     }

@@ -1,8 +1,8 @@
-import BaseXform from '../base-xform';
-import HlickClickXform, { type HLinkClickModel } from './hlink-click-xform';
-import ExtLstXform from './ext-lst-xform';
-import type XmlStream from '../../../../utils/stream/xml-stream';
-import type { SaxNode } from '../base-xform';
+import BaseXform from '../base-xform.js';
+import HlickClickXform, { type HLinkClickModel } from './hlink-click-xform.js';
+import ExtLstXform from './ext-lst-xform.js';
+import type XmlStream from '../../../../utils/stream/xml-stream.js';
+import type { SaxNode } from '../base-xform.js';
 
 export interface CNvPrModel extends HLinkClickModel {
   index?: number;

@@ -1,7 +1,7 @@
-import BaseXform from '../base-xform';
-import BlipXform, { type BlipModel } from './blip-xform';
-import type XmlStream from '../../../../utils/stream/xml-stream';
-import type { SaxNode } from '../base-xform';
+import BaseXform from '../base-xform.js';
+import BlipXform, { type BlipModel } from './blip-xform.js';
+import type XmlStream from '../../../../utils/stream/xml-stream.js';
+import type { SaxNode } from '../base-xform.js';
 
 export type BlipFillModel = BlipModel;
 

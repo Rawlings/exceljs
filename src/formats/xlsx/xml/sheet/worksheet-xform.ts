@@ -1,48 +1,48 @@
-import _ from '../../../../utils/helpers/under-dash';
+import _ from '../../../../utils/helpers/under-dash.js';
 
-import colCache from '../../../../utils/data/col-cache';
-import XmlStream from '../../../../utils/stream/xml-stream';
+import colCache from '../../../../utils/data/col-cache.js';
+import XmlStream from '../../../../utils/stream/xml-stream.js';
 
-import { RelType } from '../../rel-type';
+import { RelType } from '../../rel-type.js';
 
-import Merges from './merges';
+import Merges from './merges.js';
 
-import BaseXform from '../base-xform';
-import ListXform from '../list-xform';
-import RowXform from './row-xform';
-import ColXform from './col-xform';
-import DimensionXform from './dimension-xform';
-import HyperlinkXform from './hyperlink-xform';
-import MergeCellXform from './merge-cell-xform';
-import DataValidationsXform from './data-validations-xform';
-import SheetPropertiesXform from './sheet-properties-xform';
-import SheetFormatPropertiesXform from './sheet-format-properties-xform';
-import SheetViewXform from './sheet-view-xform';
-import SheetProtectionXform from './sheet-protection-xform';
-import PageMarginsXform from './page-margins-xform';
-import PageSetupXform from './page-setup-xform';
-import PrintOptionsXform from './print-options-xform';
-import AutoFilterXform from './auto-filter-xform';
-import PictureXform from './picture-xform';
-import DrawingXform from './drawing-xform';
-import TablePartXform from './table-part-xform';
-import RowBreaksXform from './row-breaks-xform';
-import HeaderFooterXform from './header-footer-xform';
-import ConditionalFormattingsXform from './cf/conditional-formattings-xform';
-import ExtListXform from './ext-lst-xform';
-import type { SaxNode } from '../base-xform';
-import type { ColModel } from './col-xform';
-import type { HyperlinkModel } from './hyperlink-xform';
-import type { PictureModel } from './picture-xform';
-import type { SheetViewModel } from './sheet-view-xform';
-import type { HeaderFooterModel } from './header-footer-xform';
-import type { SheetProtectionModel } from './sheet-protection-xform';
-import type { AutoFilterModel } from './auto-filter-xform';
-import type { DataValidationsModel } from './data-validations-xform';
-import type { RelationshipModel } from '../core/relationship-xform';
-import type { ColorModel } from '../style/color-xform';
-import type { OutlinePropertiesModel } from './outline-properties-xform';
-import type { PageSetup } from '../../../../core/worksheet';
+import BaseXform from '../base-xform.js';
+import ListXform from '../list-xform.js';
+import RowXform from './row-xform.js';
+import ColXform from './col-xform.js';
+import DimensionXform from './dimension-xform.js';
+import HyperlinkXform from './hyperlink-xform.js';
+import MergeCellXform from './merge-cell-xform.js';
+import DataValidationsXform from './data-validations-xform.js';
+import SheetPropertiesXform from './sheet-properties-xform.js';
+import SheetFormatPropertiesXform from './sheet-format-properties-xform.js';
+import SheetViewXform from './sheet-view-xform.js';
+import SheetProtectionXform from './sheet-protection-xform.js';
+import PageMarginsXform from './page-margins-xform.js';
+import PageSetupXform from './page-setup-xform.js';
+import PrintOptionsXform from './print-options-xform.js';
+import AutoFilterXform from './auto-filter-xform.js';
+import PictureXform from './picture-xform.js';
+import DrawingXform from './drawing-xform.js';
+import TablePartXform from './table-part-xform.js';
+import RowBreaksXform from './row-breaks-xform.js';
+import HeaderFooterXform from './header-footer-xform.js';
+import ConditionalFormattingsXform from './cf/conditional-formattings-xform.js';
+import ExtListXform from './ext-lst-xform.js';
+import type { SaxNode } from '../base-xform.js';
+import type { ColModel } from './col-xform.js';
+import type { HyperlinkModel } from './hyperlink-xform.js';
+import type { PictureModel } from './picture-xform.js';
+import type { SheetViewModel } from './sheet-view-xform.js';
+import type { HeaderFooterModel } from './header-footer-xform.js';
+import type { SheetProtectionModel } from './sheet-protection-xform.js';
+import type { AutoFilterModel } from './auto-filter-xform.js';
+import type { DataValidationsModel } from './data-validations-xform.js';
+import type { RelationshipModel } from '../core/relationship-xform.js';
+import type { ColorModel } from '../style/color-xform.js';
+import type { OutlinePropertiesModel } from './outline-properties-xform.js';
+import type { PageSetup } from '../../../../core/worksheet.js';
 
 interface CfRuleModel {
   x14Id?: string;
@@ -493,11 +493,11 @@ class WorkSheetXform extends BaseXform {
     // For some reason hyperlinks have to be after the data validations
     this.map.hyperlinks.render(xmlStream, model.hyperlinks);
 
-    this.map.rowBreaks.render(xmlStream, model.rowBreaks);
     this.map.printOptions.render(xmlStream, printOptionsModel); // Note: must be before pageMargins
     this.map.pageMargins.render(xmlStream, pageMarginsModel);
     this.map.pageSetup.render(xmlStream, model.pageSetup);
     this.map.headerFooter.render(xmlStream, model.headerFooter);
+    this.map.rowBreaks.render(xmlStream, model.rowBreaks);
     this.map.drawing.render(xmlStream, model.drawing); // Note: must be after rowBreaks
     this.map.picture.render(xmlStream, model.background); // Note: must be after drawing
     this.map.tableParts.render(xmlStream, model.tables);

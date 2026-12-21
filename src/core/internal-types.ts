@@ -49,7 +49,7 @@ export interface DefinedNamesLike {
   spliceColumns?(sheetName: string, start: number, numDelete: number, numInsert: number): void;
 }
 
-import type { DataValidation } from './data-validations';
+import type { DataValidation } from './data-validations.js';
 
 // DataValidations surface Cell calls into.
 export interface DataValidationLike {

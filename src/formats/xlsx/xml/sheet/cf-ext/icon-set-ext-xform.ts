@@ -1,10 +1,10 @@
-import BaseXform from '../../base-xform';
-import CompositeXform from '../../composite-xform';
+import BaseXform from '../../base-xform.js';
+import CompositeXform from '../../composite-xform.js';
 
-import CfvoExtXform, { type CfvoExtModel } from './cfvo-ext-xform';
-import CfIconExtXform, { type CfIconExtModel } from './cf-icon-ext-xform';
-import type XmlStream from '../../../../../utils/stream/xml-stream';
-import type { SaxNode } from '../../base-xform';
+import CfvoExtXform, { type CfvoExtModel } from './cfvo-ext-xform.js';
+import CfIconExtXform, { type CfIconExtModel } from './cf-icon-ext-xform.js';
+import type XmlStream from '../../../../../utils/stream/xml-stream.js';
+import type { SaxNode } from '../../base-xform.js';
 
 export interface IconSetExtModel {
   cfvo: CfvoExtModel[];

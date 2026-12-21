@@ -1,10 +1,10 @@
-import BaseXform from '../base-xform';
-import utils from '../../../../utils/helpers/utils';
+import BaseXform from '../base-xform.js';
+import utils from '../../../../utils/helpers/utils.js';
 
-import ColorXform from './color-xform';
-import type { ColorModel } from './color-xform';
-import type XmlStream from '../../../../utils/stream/xml-stream';
-import type { SaxNode } from '../base-xform';
+import ColorXform from './color-xform.js';
+import type { ColorModel } from './color-xform.js';
+import type XmlStream from '../../../../utils/stream/xml-stream.js';
+import type { SaxNode } from '../base-xform.js';
 
 export interface EdgeModel {
   style?: string;

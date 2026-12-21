@@ -1,8 +1,8 @@
-import CompositeXform from '../../composite-xform';
+import CompositeXform from '../../composite-xform.js';
 
-import SqRefExtXform from './sqref-ext-xform';
-import CfRuleExtXform, { type CfRuleExtModel } from './cf-rule-ext-xform';
-import type XmlStream from '../../../../../utils/stream/xml-stream';
+import SqRefExtXform from './sqref-ext-xform.js';
+import CfRuleExtXform, { type CfRuleExtModel } from './cf-rule-ext-xform.js';
+import type XmlStream from '../../../../../utils/stream/xml-stream.js';
 
 export interface ConditionalFormattingExtModel {
   ref?: string;

@@ -1,8 +1,8 @@
-import RichTextXform from '../strings/rich-text-xform';
-import type { RichTextRunModel } from '../strings/rich-text-xform';
-import BaseXform from '../base-xform';
-import type XmlStream from '../../../../utils/stream/xml-stream';
-import type { SaxNode } from '../base-xform';
+import RichTextXform from '../strings/rich-text-xform.js';
+import type { RichTextRunModel } from '../strings/rich-text-xform.js';
+import BaseXform from '../base-xform.js';
+import type XmlStream from '../../../../utils/stream/xml-stream.js';
+import type { SaxNode } from '../base-xform.js';
 
 export interface CommentModel {
   ref?: string;

@@ -1,8 +1,8 @@
-import CompositeXform from '../composite-xform';
+import CompositeXform from '../composite-xform.js';
 
-import ConditionalFormattingsExt from './cf-ext/conditional-formattings-ext-xform';
-import type { ConditionalFormattingsExtModel } from './cf-ext/conditional-formattings-ext-xform';
-import type XmlStream from '../../../../utils/stream/xml-stream';
+import ConditionalFormattingsExt from './cf-ext/conditional-formattings-ext-xform.js';
+import type { ConditionalFormattingsExtModel } from './cf-ext/conditional-formattings-ext-xform.js';
+import type XmlStream from '../../../../utils/stream/xml-stream.js';
 
 export interface ExtLstModel {
   conditionalFormattings?: ConditionalFormattingsExtModel;

@@ -1,8 +1,8 @@
-import CompositeXform from '../../composite-xform';
+import CompositeXform from '../../composite-xform.js';
 
-import CfRuleXform, { type CfRuleModel } from './cf-rule-xform';
-import type XmlStream from '../../../../../utils/stream/xml-stream';
-import type { SaxNode } from '../../base-xform';
+import CfRuleXform, { type CfRuleModel } from './cf-rule-xform.js';
+import type XmlStream from '../../../../../utils/stream/xml-stream.js';
+import type { SaxNode } from '../../base-xform.js';
 
 export interface ConditionalFormattingModel {
   ref?: string;

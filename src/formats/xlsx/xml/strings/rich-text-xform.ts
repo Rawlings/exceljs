@@ -1,10 +1,10 @@
-import TextXform from './text-xform';
-import FontXform from '../style/font-xform';
-import type { FontXformOptions } from '../style/font-xform';
+import TextXform from './text-xform.js';
+import FontXform from '../style/font-xform.js';
+import type { FontXformOptions } from '../style/font-xform.js';
 
-import BaseXform from '../base-xform';
-import type XmlStream from '../../../../utils/stream/xml-stream';
-import type { SaxNode } from '../base-xform';
+import BaseXform from '../base-xform.js';
+import type XmlStream from '../../../../utils/stream/xml-stream.js';
+import type { SaxNode } from '../base-xform.js';
 
 // <r>
 //   <rPr>

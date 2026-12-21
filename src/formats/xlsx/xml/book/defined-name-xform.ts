@@ -1,7 +1,7 @@
-import BaseXform from '../base-xform';
-import colCache from '../../../../utils/data/col-cache';
-import type XmlStream from '../../../../utils/stream/xml-stream';
-import type { SaxNode } from '../base-xform';
+import BaseXform from '../base-xform.js';
+import colCache from '../../../../utils/data/col-cache.js';
+import type XmlStream from '../../../../utils/stream/xml-stream.js';
+import type { SaxNode } from '../base-xform.js';
 
 export interface DefinedNameModel {
   name: string;
@@ -59,9 +59,6 @@ class DefinedNamesXform extends BaseXform {
 }
 
 function isValidRange(range: string): boolean {
-  if (/\$?\d+:\$?\d+/.test(range) || /\$?[A-Z]+:\$?[A-Z]+/.test(range)) {
-    return true;
-  }
   try {
     colCache.decodeEx(range);
     return true;

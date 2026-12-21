@@ -400,3 +400,79 @@ describe('Cell', () => {
     expect(a1.model.comment.note.editAs).to.equal('absolute');
   });
 });
+
+describe('Cell (original exceljs parity)', () => {
+  const makeCell = async (address = 'A1') => {
+    const { default: Excel } = await import('../../../src/index');
+    const ws = new Excel.Workbook().addWorksheet('S');
+    return { ws, cell: ws.getCell(address) };
+  };
+
+  it('numFmt and fill are undefined when not set', async () => {
+    const { cell } = await makeCell();
+    expect(cell.numFmt).to.equal(undefined);
+    expect(cell.fill).to.equal(undefined);
+  });
+
+  it('falsy formula results give empty text and csv', async () => {
+    const { ws } = await makeCell();
+    for (const [address, result] of [
+      ['A1', 0],
+      ['A2', false],
+    ] as const) {
+      const cell = ws.getCell(address);
+      cell.value = { formula: 'B1', result };
+      expect(cell.text).to.equal('');
+      expect(cell.toCsvString()).to.equal('');
+    }
+    const num = ws.getCell('A3');
+    num.value = { formula: 'B1', result: 5 };
+    expect(num.text).to.equal('5');
+    const date = new Date(Date.UTC(2020, 1, 2));
+    const d = ws.getCell('A4');
+    d.value = { formula: 'B1', result: date };
+    expect(d.text).to.equal(date.toString());
+    expect(d.toCsvString()).to.equal(date.toString());
+  });
+
+  it('an empty row numFmt falls through to the column numFmt', async () => {
+    const { ws } = await makeCell();
+    ws.getColumn(1).numFmt = '0.0';
+    ws.getRow(2).style = { numFmt: '' };
+    expect(ws.getCell('A2').numFmt).to.equal('0.0');
+  });
+
+  it('shared string models keep the SharedString type', async () => {
+    const { cell } = await makeCell();
+    cell.model = { address: 'A1', type: Enums.ValueType.SharedString, value: 5 };
+    expect(cell.type).to.equal(Enums.ValueType.SharedString);
+    expect(cell.effectiveType).to.equal(Enums.ValueType.SharedString);
+    expect(cell.text).to.equal('5');
+  });
+
+  it('setting the value of a merged cell sets its master value', async () => {
+    const { ws } = await makeCell();
+    const master = ws.getCell('A1');
+    const slave = ws.getCell('B1');
+    slave.merge(master);
+    slave.value = 9;
+    expect(master.value).to.equal(9);
+    expect(slave.type).to.equal(Enums.ValueType.Merge);
+  });
+
+  it('html only escapes from the first of " & < >', async () => {
+    const { ws } = await makeCell();
+    const a = ws.getCell('A1');
+    a.value = "it's";
+    expect(a.html).to.equal("it's");
+    a.value = "it's & x'";
+    expect(a.html).to.equal("it's &amp; x&apos;");
+  });
+
+  it('constructor reports an invalid address', () => {
+    const row: any = { number: 1, style: {} };
+    const column: any = { number: 1, style: {} };
+    expect(() => new Cell(row, column)).to.throw('Invalid Address: undefined');
+    expect(() => new Cell(row, undefined, 'A1')).to.throw('A Cell needs a Row');
+  });
+});

@@ -1,4 +1,4 @@
-import colCache from '../utils/data/col-cache';
+import colCache from '../utils/data/col-cache.js';
 
 export interface IAnchor {
   col: number;
@@ -57,12 +57,12 @@ export class Anchor implements IAnchor {
       this.nativeColOff = 0;
       this.nativeRow = decoded.row + offset;
       this.nativeRowOff = 0;
-    } else if ('nativeCol' in address && typeof address.nativeCol === 'number') {
-      this.nativeCol = address.nativeCol;
-      this.nativeColOff = typeof address.nativeColOff === 'number' ? address.nativeColOff : 0;
-      this.nativeRow = typeof address.nativeRow === 'number' ? address.nativeRow : 0;
-      this.nativeRowOff = typeof address.nativeRowOff === 'number' ? address.nativeRowOff : 0;
-    } else if ('col' in address && typeof address.col === 'number') {
+    } else if (address.nativeCol !== undefined) {
+      this.nativeCol = (address.nativeCol as number) || 0;
+      this.nativeColOff = (address.nativeColOff as number) || 0;
+      this.nativeRow = (address.nativeRow as number) || 0;
+      this.nativeRowOff = (address.nativeRowOff as number) || 0;
+    } else if (typeof address.col === 'number') {
       this.nativeCol = 0;
       this.nativeColOff = 0;
       this.nativeRow = 0;

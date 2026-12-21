@@ -1,5 +1,5 @@
-import utils from '../utils/helpers/utils';
-import { RelType } from '../formats/xlsx/rel-type';
+import utils from '../utils/helpers/utils.js';
+import { RelType } from '../formats/xlsx/rel-type.js';
 
 interface HyperlinkEntry {
   target: string;
@@ -95,7 +95,7 @@ class SheetRelsWriter {
 
   private _writeOpen(): void {
     this.stream.write(
-      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">`,
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n       <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">`,
     );
   }
 

@@ -1,10 +1,10 @@
-import BaseXform from '../../base-xform';
+import BaseXform from '../../base-xform.js';
 
 import ConditionalFormattingXform, {
   type ConditionalFormattingModel,
-} from './conditional-formatting-xform';
-import type XmlStream from '../../../../../utils/stream/xml-stream';
-import type { SaxNode } from '../../base-xform';
+} from './conditional-formatting-xform.js';
+import type XmlStream from '../../../../../utils/stream/xml-stream.js';
+import type { SaxNode } from '../../base-xform.js';
 
 class ConditionalFormattingsXform extends BaseXform {
   cfXform: ConditionalFormattingXform;

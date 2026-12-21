@@ -1,3 +1,4 @@
+import Excel from '../../../src/index';
 import { createSheetMock } from '../../helpers/index';
 
 import Column from '../../../src/core/column';
@@ -166,5 +167,34 @@ describe('Column', () => {
     expect(model[1].width).to.equal(10);
 
     expect(model[2].width).to.equal(9);
+  });
+});
+
+describe('Column (original exceljs parity)', () => {
+  it('fromModel keeps key and header of the column model', () => {
+    const ws = new Excel.Workbook().addWorksheet('S');
+    ws.model = {
+      ...ws.model,
+      cols: [{ min: 1, max: 2, width: 20, key: 'zz', header: 'H', style: {} }] as never,
+    };
+    expect(ws.getColumn(1).header).to.equal('H');
+    expect(ws.getColumn(2).key).to.equal('zz');
+    expect(ws.getColumn('zz').number).to.equal(2);
+  });
+
+  it('clearing a style keeps the (undefined) key like the original', () => {
+    const ws = new Excel.Workbook().addWorksheet('S');
+    const col = ws.getColumn(1);
+    col.numFmt = '0.0';
+    col.numFmt = undefined;
+    expect('numFmt' in col.style).to.equal(true);
+  });
+
+  it('getColumn is case sensitive for letters', () => {
+    const ws = new Excel.Workbook().addWorksheet('S');
+    expect(() => ws.getColumn('a')).to.throw('Out of bounds. Invalid column letter: a');
+    expect(() => ws.getColumn('ABCDE')).to.throw(
+      'Out of bounds. Excel supports columns from 1 to 16384',
+    );
   });
 });

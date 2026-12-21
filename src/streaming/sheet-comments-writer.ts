@@ -1,8 +1,8 @@
-import XmlStream from '../utils/stream/xml-stream';
-import { RelType } from '../formats/xlsx/rel-type';
-import colCache from '../utils/data/col-cache';
-import CommentXform from '../formats/xlsx/xml/comment/comment-xform';
-import VmlShapeXform from '../formats/xlsx/xml/comment/vml-shape-xform';
+import XmlStream from '../utils/stream/xml-stream.js';
+import { RelType } from '../formats/xlsx/rel-type.js';
+import colCache from '../utils/data/col-cache.js';
+import CommentXform from '../formats/xlsx/xml/comment/comment-xform.js';
+import VmlShapeXform from '../formats/xlsx/xml/comment/vml-shape-xform.js';
 
 interface CommentsWriterStream {
   write(text: string): void;

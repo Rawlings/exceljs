@@ -33,8 +33,7 @@ describe('WorkbookReader', () => {
         );
       });
 
-      it('should fail fast on a huge file', function (this: any) {
-        this?.timeout?.(5000);
+      it('should fail fast on a huge file', () => {
         const workbook = new ExcelJS.Workbook();
         return workbook.xlsx.readFile('./fixtures/xlsx/huge.xlsx', { maxRows: 100 }).then(
           () => {
@@ -44,7 +43,7 @@ describe('WorkbookReader', () => {
             expect(err.message).to.equal('Max row count (100) exceeded');
           },
         );
-      });
+      }, 5000);
 
       it('should parse fine if the limit is not exceeded', () => {
         const workbook = new ExcelJS.Workbook();
@@ -70,8 +69,7 @@ describe('WorkbookReader', () => {
           );
       });
 
-      it('should fail fast on a huge file', function (this: any) {
-        this?.timeout?.(5000);
+      it('should fail fast on a huge file', () => {
         const workbook = new ExcelJS.Workbook();
         return workbook.xlsx.readFile('./fixtures/xlsx/huge.xlsx', { maxCols: 10 }).then(
           () => {
@@ -81,7 +79,7 @@ describe('WorkbookReader', () => {
             expect(err.message).to.equal('Max column count (10) exceeded');
           },
         );
-      });
+      }, 5000);
 
       it('should parse fine if the limit is not exceeded', () => {
         const workbook = new ExcelJS.Workbook();
@@ -233,7 +231,7 @@ describe('WorkbookReader', () => {
             throw new Error('Promise unexpectedly fulfilled');
           },
           (err: any) => {
-            expect(err.message).to.match(/text data outside of root node|is not expected/);
+            expect(err.message).to.equal('3:1: text data outside of root node.');
             // Wait a tick before checking for an unhandled rejection
             return new Promise(setImmediate);
           },

@@ -1,6 +1,6 @@
-import BaseXform from '../base-xform';
-import type XmlStream from '../../../../utils/stream/xml-stream';
-import type { SaxNode } from '../base-xform';
+import BaseXform from '../base-xform.js';
+import type XmlStream from '../../../../utils/stream/xml-stream.js';
+import type { SaxNode } from '../base-xform.js';
 
 export interface DateXformOptions {
   tag?: string;
@@ -37,9 +37,8 @@ class DateXform extends BaseXform {
       options.format ??
       function (dt: unknown) {
         try {
-          const dateObj = dt instanceof Date ? dt : new Date(dt as string | number);
-          if (Number.isNaN(dateObj.getTime())) return '';
-          return dateObj.toISOString();
+          if (Number.isNaN((dt as Date).getTime())) return '';
+          return (dt as Date).toISOString();
         } catch {
           return '';
         }
@@ -47,35 +46,22 @@ class DateXform extends BaseXform {
     this._parse =
       options.parse ??
       function (str: string) {
-        return str ? new Date(str) : undefined;
+        return new Date(str);
       };
   }
 
-  private _toDate(val: unknown): unknown {
-    if (val instanceof Date) return val;
-    if (typeof val === 'string' || typeof val === 'number') {
-      const d = new Date(val);
-      return Number.isNaN(d.getTime()) ? val : d;
-    }
-    return val;
-  }
-
   override render(xmlStream: XmlStream, model: unknown) {
-    if (model !== undefined && model !== null) {
-      const val = this._toDate(model);
-      const formatted = this._format(val);
-      if (formatted !== '') {
-        xmlStream.openNode(this.tag as string);
-        if (this.attrs) {
-          xmlStream.addAttributes(this.attrs);
-        }
-        if (this.attr) {
-          xmlStream.addAttribute(this.attr, formatted);
-        } else {
-          xmlStream.writeText(formatted);
-        }
-        xmlStream.closeNode();
+    if (model) {
+      xmlStream.openNode(this.tag as string);
+      if (this.attrs) {
+        xmlStream.addAttributes(this.attrs);
       }
+      if (this.attr) {
+        xmlStream.addAttribute(this.attr, this._format(model));
+      } else {
+        xmlStream.writeText(this._format(model));
+      }
+      xmlStream.closeNode();
     }
   }
 

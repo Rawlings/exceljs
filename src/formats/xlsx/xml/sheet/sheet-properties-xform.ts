@@ -1,12 +1,12 @@
-import BaseXform from '../base-xform';
-import ColorXform from '../style/color-xform';
-import type { ColorModel } from '../style/color-xform';
-import PageSetupPropertiesXform from './page-setup-properties-xform';
-import type { PageSetupPropertiesModel } from './page-setup-properties-xform';
-import OutlinePropertiesXform from './outline-properties-xform';
-import type { OutlinePropertiesModel } from './outline-properties-xform';
-import type XmlStream from '../../../../utils/stream/xml-stream';
-import type { SaxNode } from '../base-xform';
+import BaseXform from '../base-xform.js';
+import ColorXform from '../style/color-xform.js';
+import type { ColorModel } from '../style/color-xform.js';
+import PageSetupPropertiesXform from './page-setup-properties-xform.js';
+import type { PageSetupPropertiesModel } from './page-setup-properties-xform.js';
+import OutlinePropertiesXform from './outline-properties-xform.js';
+import type { OutlinePropertiesModel } from './outline-properties-xform.js';
+import type XmlStream from '../../../../utils/stream/xml-stream.js';
+import type { SaxNode } from '../base-xform.js';
 
 export interface SheetPropertiesModel {
   tabColor?: ColorModel;
@@ -40,11 +40,12 @@ class SheetPropertiesXform extends BaseXform {
       xmlStream.addRollback();
       xmlStream.openNode('sheetPr');
 
-      const hasContent = Boolean(model.tabColor ?? model.pageSetup ?? model.outlineProperties);
-      if (hasContent) {
-        this.map.tabColor.render(xmlStream, model.tabColor);
-        this.map.pageSetUpPr.render(xmlStream, model.pageSetup);
-        this.map.outlinePr.render(xmlStream, model.outlineProperties);
+      let inner = false;
+      inner = this.map.tabColor.render(xmlStream, model.tabColor) || inner;
+      inner = this.map.pageSetUpPr.render(xmlStream, model.pageSetup) || inner;
+      inner = this.map.outlinePr.render(xmlStream, model.outlineProperties) || inner;
+
+      if (inner) {
         xmlStream.closeNode();
         xmlStream.commit();
       } else {

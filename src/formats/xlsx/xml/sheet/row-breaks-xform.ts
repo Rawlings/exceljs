@@ -1,9 +1,9 @@
 'use strict';
 
-import PageBreaksXform from './page-breaks-xform';
+import PageBreaksXform from './page-breaks-xform.js';
 
-import ListXform from '../list-xform';
-import type XmlStream from '../../../../utils/stream/xml-stream';
+import ListXform from '../list-xform.js';
+import type XmlStream from '../../../../utils/stream/xml-stream.js';
 
 class RowBreaksXform extends ListXform {
   constructor() {

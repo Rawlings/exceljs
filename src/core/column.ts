@@ -1,8 +1,8 @@
-import _ from '../utils/helpers/under-dash';
-import * as Enums from './enums';
-import colCache from '../utils/data/col-cache';
-import type { Style, Font, Alignment, Protection, Borders, Fill } from './cell';
-import type { WorksheetLike, ColumnLike, CellLike, EachRowOptions } from './internal-types';
+import _ from '../utils/helpers/under-dash.js';
+import * as Enums from './enums.js';
+import colCache from '../utils/data/col-cache.js';
+import type { Style, Font, Alignment, Protection, Borders, Fill } from './cell.js';
+import type { WorksheetLike, ColumnLike, CellLike, EachRowOptions } from './internal-types.js';
 
 const DEFAULT_COLUMN_WIDTH = 9;
 
@@ -78,8 +78,8 @@ export class Column implements ColumnLike {
   set defn(value: ColumnDefinition | undefined) {
     if (value) {
       this.key = value.key;
-      this.width = value.width ?? DEFAULT_COLUMN_WIDTH;
-      this.outlineLevel = value.outlineLevel ?? 0;
+      this.width = value.width !== undefined ? value.width : DEFAULT_COLUMN_WIDTH;
+      this.outlineLevel = value.outlineLevel;
       if (value.style) {
         this.style = value.style;
       } else {
@@ -144,10 +144,10 @@ export class Column implements ColumnLike {
   }
 
   get outlineLevel() {
-    return this._outlineLevel ?? 0;
+    return this._outlineLevel || 0;
   }
 
-  set outlineLevel(value: number) {
+  set outlineLevel(value: number | undefined) {
     this._outlineLevel = value;
   }
 
@@ -169,7 +169,7 @@ export class Column implements ColumnLike {
     return (
       this.width === other.width &&
       this.hidden === !!other.hidden &&
-      this.outlineLevel === (other.outlineLevel ?? 0) &&
+      this.outlineLevel === (other.outlineLevel || 0) &&
       _.isEqual(this.style, other.style)
     );
   }
@@ -245,11 +245,7 @@ export class Column implements ColumnLike {
   // =========================================================================
   // styles
   _applyStyle<K extends keyof Style>(name: K, value: Style[K] | undefined) {
-    if (value === undefined) {
-      delete this.style[name];
-    } else {
-      this.style[name] = value;
-    }
+    this.style[name] = value;
     this.eachCell((cell: CellLike) => {
       cell.style[name] = value;
     });
@@ -321,7 +317,7 @@ export class Column implements ColumnLike {
           col = {
             min: index + 1,
             max: index + 1,
-            width: column.width ?? DEFAULT_COLUMN_WIDTH,
+            width: column.width !== undefined ? column.width : DEFAULT_COLUMN_WIDTH,
             style: column.style,
             isCustomWidth: column.isCustomWidth,
             hidden: column.hidden,
@@ -348,14 +344,7 @@ export class Column implements ColumnLike {
         columns.push(new Column(worksheet, count++));
       }
       while (count <= col.max) {
-        columns.push(
-          new Column(worksheet, count++, {
-            width: col.width,
-            style: col.style,
-            hidden: col.hidden,
-            outlineLevel: col.outlineLevel,
-          }),
-        );
+        columns.push(new Column(worksheet, count++, col));
       }
     }
     return columns.length ? columns : null;

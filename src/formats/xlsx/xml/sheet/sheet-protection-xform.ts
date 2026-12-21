@@ -1,7 +1,7 @@
-import _ from '../../../../utils/helpers/under-dash';
-import BaseXform from '../base-xform';
-import type XmlStream from '../../../../utils/stream/xml-stream';
-import type { SaxNode } from '../base-xform';
+import _ from '../../../../utils/helpers/under-dash.js';
+import BaseXform from '../base-xform.js';
+import type XmlStream from '../../../../utils/stream/xml-stream.js';
+import type { SaxNode } from '../base-xform.js';
 
 export interface SheetProtectionModel {
   sheet?: boolean;
@@ -41,14 +41,7 @@ class SheetProtectionXform extends BaseXform {
 
   override render(xmlStream: XmlStream, model: SheetProtectionModel | undefined) {
     if (model) {
-      const attributes: Record<string, unknown> = {};
-      if (model.sheet) {
-        attributes.algorithmName = model.algorithmName;
-        attributes.hashValue = model.hashValue;
-        attributes.saltValue = model.saltValue;
-        attributes.spinCount = model.spinCount;
-      }
-      Object.assign(attributes, {
+      const attributes: Record<string, unknown> = {
         sheet: booleanToXml(model.sheet, '1'),
         selectLockedCells: model.selectLockedCells === false ? '1' : undefined,
         selectUnlockedCells: model.selectUnlockedCells === false ? '1' : undefined,
@@ -63,8 +56,12 @@ class SheetProtectionXform extends BaseXform {
         sort: booleanToXml(model.sort, '0'),
         autoFilter: booleanToXml(model.autoFilter, '0'),
         pivotTables: booleanToXml(model.pivotTables, '0'),
-      });
+      };
       if (model.sheet) {
+        attributes.algorithmName = model.algorithmName;
+        attributes.hashValue = model.hashValue;
+        attributes.saltValue = model.saltValue;
+        attributes.spinCount = model.spinCount;
         attributes.objects = booleanToXml(model.objects === false, '1');
         attributes.scenarios = booleanToXml(model.scenarios === false, '1');
       }

@@ -17,7 +17,8 @@ const utils = {
   parsePath(filepath: string): { path: string; name: string } {
     const last = filepath.lastIndexOf('/');
     return {
-      path: filepath.slice(0, last),
+      // no separator -> empty path (slice(0, -1) would chop the last character)
+      path: last < 0 ? '' : filepath.slice(0, last),
       name: filepath.slice(last + 1),
     };
   },
@@ -74,17 +75,10 @@ const utils = {
     return result;
   },
 
+  // Text-node encoding is identical to attribute encoding in the original (quotes and
+  // apostrophes are escaped too); kept as an alias for XmlStream.writeText.
   xmlEncodeText(text: unknown): string {
-    if (text === null || text === undefined) return '';
-    const str = typeof text !== 'string' ? String(text) : text;
-    return (
-      str
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        // oxlint-disable-next-line eslint/no-control-regex
-        .replace(/[\u0000-\u0008\u000B-\u000C\u000E-\u001F\u007F]/g, '')
-    );
+    return utils.xmlEncode(text);
   },
 
   xmlDecode(text: string): string {

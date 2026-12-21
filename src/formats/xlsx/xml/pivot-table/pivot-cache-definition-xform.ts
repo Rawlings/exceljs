@@ -1,7 +1,7 @@
-import BaseXform from '../base-xform';
-import CacheField, { type CacheFieldOptions } from './cache-field';
-import XmlStream from '../../../../utils/stream/xml-stream';
-import type { SaxNode } from '../base-xform';
+import BaseXform from '../base-xform.js';
+import CacheField, { type CacheFieldOptions } from './cache-field.js';
+import XmlStream from '../../../../utils/stream/xml-stream.js';
+import type { SaxNode } from '../base-xform.js';
 
 export interface PivotCacheDefinitionModel {
   sourceSheet: {

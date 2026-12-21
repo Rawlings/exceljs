@@ -1,10 +1,10 @@
-import TextXform from './text-xform';
-import RichTextXform from './rich-text-xform';
-import type { RichTextRunModel } from './rich-text-xform';
+import TextXform from './text-xform.js';
+import RichTextXform from './rich-text-xform.js';
+import type { RichTextRunModel } from './rich-text-xform.js';
 
-import BaseXform from '../base-xform';
-import type XmlStream from '../../../../utils/stream/xml-stream';
-import type { SaxNode } from '../base-xform';
+import BaseXform from '../base-xform.js';
+import type XmlStream from '../../../../utils/stream/xml-stream.js';
+import type { SaxNode } from '../base-xform.js';
 
 // <rPh sb="0" eb="1">
 //   <t>(its pronounciation in KATAKANA)</t>
@@ -35,8 +35,8 @@ class PhoneticTextXform extends BaseXform {
 
   override render(xmlStream: XmlStream, model: PhoneticTextModel) {
     xmlStream.openNode(this.tag, {
-      sb: model.sb ?? 0,
-      eb: model.eb ?? 0,
+      sb: model.sb || 0,
+      eb: model.eb || 0,
     });
     if (model && Object.prototype.hasOwnProperty.call(model, 'richText') && model.richText) {
       const { r } = this.map;

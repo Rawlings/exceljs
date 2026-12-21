@@ -1,7 +1,7 @@
-import BaseXform from '../base-xform';
-import type XmlStream from '../../../../utils/stream/xml-stream';
-import type { SaxNode } from '../base-xform';
-import type { VmlShapeModel } from './vml-shape-xform';
+import BaseXform from '../base-xform.js';
+import type XmlStream from '../../../../utils/stream/xml-stream.js';
+import type { SaxNode } from '../base-xform.js';
+import type { VmlShapeModel } from './vml-shape-xform.js';
 
 class VmlTextboxXform extends BaseXform {
   override get tag() {
@@ -9,7 +9,8 @@ class VmlTextboxXform extends BaseXform {
   }
 
   conversionUnit(value: number, multiple: number, unit: string) {
-    return `${(value * multiple).toFixed(2)}${unit}`;
+    // NB: only the multiplier is rounded (not the product), so 0.25 * 10 serialises as "2.5mm"
+    return `${parseFloat(String(value)) * Number(multiple.toFixed(2))}${unit}`;
   }
 
   reverseConversionUnit(inset: string) {

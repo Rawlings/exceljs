@@ -1,7 +1,6 @@
-import utils from '../../../../utils/helpers/utils';
-import BaseXform from '../base-xform';
-import type XmlStream from '../../../../utils/stream/xml-stream';
-import type { SaxNode } from '../base-xform';
+import BaseXform from '../base-xform.js';
+import type XmlStream from '../../../../utils/stream/xml-stream.js';
+import type { SaxNode } from '../base-xform.js';
 
 export interface HeaderFooterModel {
   differentFirst?: boolean;
@@ -123,31 +122,30 @@ class HeaderFooterXform extends BaseXform {
   }
 
   override parseText(text: string) {
-    const decoded = utils.xmlDecode(text);
     const model = this.model;
     switch (this.currentNode) {
       case 'oddHeader':
-        model.oddHeader = decoded;
+        model.oddHeader = text;
         break;
 
       case 'oddFooter':
-        model.oddFooter = decoded;
+        model.oddFooter = text;
         break;
 
       case 'evenHeader':
-        model.evenHeader = decoded;
+        model.evenHeader = text;
         break;
 
       case 'evenFooter':
-        model.evenFooter = decoded;
+        model.evenFooter = text;
         break;
 
       case 'firstHeader':
-        model.firstHeader = decoded;
+        model.firstHeader = text;
         break;
 
       case 'firstFooter':
-        model.firstFooter = decoded;
+        model.firstFooter = text;
         break;
 
       default:

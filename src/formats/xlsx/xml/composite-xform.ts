@@ -1,5 +1,5 @@
-import BaseXform from './base-xform';
-import type { SaxNode } from './base-xform';
+import BaseXform from './base-xform.js';
+import type { SaxNode } from './base-xform.js';
 
 // base class for xforms that are composed of other xforms
 // offers some default implementations

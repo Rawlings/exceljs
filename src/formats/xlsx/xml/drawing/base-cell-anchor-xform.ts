@@ -1,5 +1,5 @@
-import BaseXform from '../base-xform';
-import type { SaxNode } from '../base-xform';
+import BaseXform from '../base-xform.js';
+import type { SaxNode } from '../base-xform.js';
 
 export interface CellAnchorModel {
   // NB: `range` is only guaranteed to be present once a value has come through

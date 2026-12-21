@@ -1,8 +1,8 @@
-import XmlStream from '../../../../utils/stream/xml-stream';
-import BaseXform from '../base-xform';
-import type { SaxNode } from '../base-xform';
-import SharedStringXform from './shared-string-xform';
-import type { SharedStringModel } from './shared-string-xform';
+import XmlStream from '../../../../utils/stream/xml-stream.js';
+import BaseXform from '../base-xform.js';
+import type { SaxNode } from '../base-xform.js';
+import SharedStringXform from './shared-string-xform.js';
+import type { SharedStringModel } from './shared-string-xform.js';
 
 export interface SharedStringsModel {
   values: SharedStringModel[];

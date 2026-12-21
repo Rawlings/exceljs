@@ -1,22 +1,22 @@
-import _ from '../utils/helpers/under-dash';
-import colCache from '../utils/data/col-cache';
-import { Range } from './range';
-import { Row, type RowModel, type RowValues } from './row';
-import { Column, type ColumnModel, type ColumnDefinition } from './column';
-import * as Enums from './enums';
-import { WorksheetImage as Image } from './image';
-import { Table } from './table';
-import { DataValidations } from './data-validations';
-import { makePivotTable } from './pivot-table';
-import Encryptor from '../utils/crypto/encryptor';
-import { copyStyle } from '../utils/helpers/copy-style';
-import type { WorksheetLike, CellLike, WorkbookLike, EachRowOptions } from './internal-types';
+import _ from '../utils/helpers/under-dash.js';
+import colCache from '../utils/data/col-cache.js';
+import { Range } from './range.js';
+import { Row, type RowModel, type RowValues } from './row.js';
+import { Column, type ColumnModel, type ColumnDefinition } from './column.js';
+import * as Enums from './enums.js';
+import { WorksheetImage as Image } from './image.js';
+import { Table } from './table.js';
+import { DataValidations } from './data-validations.js';
+import { makePivotTable } from './pivot-table.js';
+import Encryptor from '../utils/crypto/encryptor.js';
+import { copyStyle } from '../utils/helpers/copy-style.js';
+import type { WorksheetLike, CellLike, WorkbookLike, EachRowOptions } from './internal-types.js';
 
-import type { ImageRange, ImagePosition, ImageModel, ImageRangeInput, Media } from './image';
-import type { TableProperties } from './table';
-import type { PivotTableModel } from './pivot-table';
-import type { ConditionalFormattingOptions } from './conditional-formatting';
-import type { Cell, Color, CellValue, CellFormulaValue } from './cell';
+import type { ImageRange, ImagePosition, ImageModel, ImageRangeInput, Media } from './image.js';
+import type { TableProperties } from './table.js';
+import type { PivotTableModel } from './pivot-table.js';
+import type { ConditionalFormattingOptions } from './conditional-formatting.js';
+import type { Cell, Color, CellValue, CellFormulaValue } from './cell.js';
 
 export interface WorksheetViewCommon {
   rightToLeft: boolean;
@@ -53,7 +53,7 @@ export interface WorksheetViewSplit {
 export type WorksheetView = WorksheetViewCommon &
   (WorksheetViewNormal | WorksheetViewFrozen | WorksheetViewSplit);
 
-export type { WorkbookView } from './workbook';
+export type { WorkbookView } from './workbook.js';
 
 export interface Margins {
   top: number;
@@ -162,7 +162,7 @@ export interface WorksheetModel {
   headerFooter: Partial<HeaderFooter>;
   rowBreaks: RowBreak[];
   views: Array<Partial<WorksheetView>>;
-  autoFilter: AutoFilter;
+  autoFilter: AutoFilter | null | undefined;
   media: Media[];
   merges: Range['range'][];
   state?: WorksheetState;
@@ -196,10 +196,16 @@ export interface AddWorksheetOptions {
   state: WorksheetState;
 }
 
+// Defaults whose original (exceljs) value is `null`, which the public typings omit.
+type PageSetupDefaults = Partial<PageSetup> & { rowBreaks: null; colBreaks: null };
+type HeaderFooterDefaults = { [K in keyof HeaderFooter]?: HeaderFooter[K] | null };
+
 export class Worksheet implements WorksheetLike {
+  // Field declaration order mirrors the order the original assigns them (own-property order).
   _workbook: WorkbookLike;
   id: number;
   orderNo: number | undefined;
+  _name: string | undefined;
   state: WorksheetState;
   _rows: (Row | undefined)[];
   _columns: Column[] | null;
@@ -210,25 +216,28 @@ export class Worksheet implements WorksheetLike {
   pageSetup: Partial<PageSetup>;
   headerFooter: Partial<HeaderFooter>;
   dataValidations: DataValidations;
-  sheetProtection: Partial<WorksheetProtection> | null;
-  tables: Record<string, Table>;
-  pivotTables: unknown[];
-  conditionalFormattings: unknown[];
-  _name: string | undefined;
-  _headerRowCount: number | undefined;
   views: Array<Partial<WorksheetView>>;
   autoFilter: AutoFilter | null | undefined;
   _media: Image[];
-  sheetView: unknown;
+  sheetProtection: Partial<WorksheetProtection> | null | undefined;
+  tables: Record<string, Table>;
+  pivotTables: unknown[];
+  conditionalFormattings: unknown[];
+  declare _headerRowCount: number | undefined;
 
   constructor(options?: WorksheetOptions) {
     const opts = options ?? {};
     this._workbook = opts.workbook ?? {};
 
+    // in a workbook, each sheet will have a number
     this.id = opts.id ?? 0;
     this.orderNo = opts.orderNo;
-    this.name = opts.name || `sheet${this.id}`;
-    this.state = opts.state ?? 'visible';
+
+    // and a name
+    this.name = opts.name;
+
+    // add a state
+    this.state = opts.state || 'visible';
 
     this._rows = [];
     this._columns = null;
@@ -236,29 +245,26 @@ export class Worksheet implements WorksheetLike {
     this._merges = {};
     this.rowBreaks = [];
 
+    // for tabColor, default row height, outline levels, etc
+    // (the typings declare every key, but at runtime only these defaults are guaranteed)
     this.properties = {
       defaultRowHeight: 15,
       dyDescent: 55,
       outlineLevelCol: 0,
       outlineLevelRow: 0,
-      showGridLines: true,
-      outlineProperties: {
-        summaryBelow: true,
-        summaryRight: true,
-      },
-      tabColor: {},
       ...opts.properties,
-    };
+    } as WorksheetProperties;
 
-    this.pageSetup = {
+    // for all things printing
+    const pageSetup: PageSetupDefaults = {
       margins: { left: 0.7, right: 0.7, top: 0.75, bottom: 0.75, header: 0.3, footer: 0.3 },
       orientation: 'portrait',
       horizontalDpi: 4294967295,
       verticalDpi: 4294967295,
-      fitToPage: Boolean(
+      fitToPage: !!(
         opts.pageSetup &&
-        (opts.pageSetup.fitToWidth ?? opts.pageSetup.fitToHeight) &&
-        !opts.pageSetup.scale,
+        (opts.pageSetup.fitToWidth || opts.pageSetup.fitToHeight) &&
+        !opts.pageSetup.scale
       ),
       pageOrder: 'downThenOver',
       blackAndWhite: false,
@@ -274,28 +280,43 @@ export class Worksheet implements WorksheetLike {
       firstPageNumber: undefined,
       horizontalCentered: false,
       verticalCentered: false,
+      rowBreaks: null,
+      colBreaks: null,
       ...opts.pageSetup,
     };
+    this.pageSetup = pageSetup;
 
-    this.headerFooter = {
+    const headerFooter: HeaderFooterDefaults = {
       differentFirst: false,
       differentOddEven: false,
-      oddHeader: undefined,
-      oddFooter: undefined,
-      evenHeader: undefined,
-      evenFooter: undefined,
-      firstHeader: undefined,
-      firstFooter: undefined,
+      oddHeader: null,
+      oddFooter: null,
+      evenHeader: null,
+      evenFooter: null,
+      firstHeader: null,
+      firstFooter: null,
       ...opts.headerFooter,
     };
+    this.headerFooter = headerFooter as Partial<HeaderFooter>;
 
     this.dataValidations = new DataValidations();
-    this.sheetProtection = null;
-    this.tables = {};
-    this.pivotTables = [];
-    this.views = opts.views ?? [];
-    this.autoFilter = opts.autoFilter;
+
+    // for freezepanes, split, zoom, gridlines, etc
+    this.views = opts.views || [];
+
+    this.autoFilter = opts.autoFilter || null;
+
+    // for images, etc
     this._media = [];
+
+    // worksheet protection
+    this.sheetProtection = null;
+
+    // for tables
+    this.tables = {};
+
+    this.pivotTables = [];
+
     this.conditionalFormattings = [];
   }
 
@@ -305,7 +326,14 @@ export class Worksheet implements WorksheetLike {
     return this._name ?? '';
   }
 
-  set name(name: string) {
+  set name(name: string | undefined) {
+    // an undefined name falls back to the default `sheet<id>`
+    if (name === undefined) {
+      name = `sheet${this.id}`;
+    }
+
+    if (this._name === name) return;
+
     if (typeof name !== 'string') {
       throw new Error('The name has to be a string.');
     }
@@ -313,8 +341,6 @@ export class Worksheet implements WorksheetLike {
     if (name === '') {
       throw new Error("The name can't be empty.");
     }
-
-    if (this._name === name) return;
 
     if (name === 'History') {
       throw new Error('The name "History" is protected. Please use a different name.');
@@ -385,7 +411,10 @@ export class Worksheet implements WorksheetLike {
 
   set columns(value: ColumnDefinition[]) {
     this._headerRowCount = value.reduce((pv: number, cv) => {
-      const headerCount = cv.header ? 1 : 0;
+      const headerCount =
+        (cv.header && 1) ||
+        ('headers' in cv && Array.isArray(cv.headers) && cv.headers.length) ||
+        0;
       return Math.max(pv, headerCount);
     }, 0);
 
@@ -440,7 +469,7 @@ export class Worksheet implements WorksheetLike {
     if (inserts.length > 0) {
       for (let i = 0; i < nRows; i++) {
         const row = this.getRow(i + 1);
-        row.splice(start, count, ...inserts.map((insert) => insert[i] ?? null));
+        row.splice(start, count, ...inserts.map((insert) => insert[i] || null));
       }
     } else {
       this._rows.forEach((r) => {
@@ -494,21 +523,27 @@ export class Worksheet implements WorksheetLike {
   // =========================================================================
   // Rows
 
-  get _nextRow() {
-    return this._rows.length + 1;
+  _commitRow() {
+    // nop - allows streaming reader to fill a document
   }
 
   get _lastRowNumber() {
-    return this._rows.length;
+    // need to cope with results of splice
+    const rows = this._rows;
+    let n = rows.length;
+    while (n > 0 && rows[n - 1] === undefined) {
+      n--;
+    }
+    return n;
   }
 
-  get _lastRow() {
-    return this._rows.at(-1);
+  get _nextRow() {
+    return this._lastRowNumber + 1;
   }
 
   get lastRow() {
     if (this._rows.length) {
-      return this.findRow(this._rows.length) ?? this.findRow(this._lastRowNumber);
+      return this._rows[this._rows.length - 1];
     }
     return undefined;
   }
@@ -646,8 +681,6 @@ export class Worksheet implements WorksheetLike {
           this._rows[i + nExpand - 1] = undefined;
         }
       }
-      const actualDeleteCount = Math.min(count, Math.max(0, nEnd - start + 1));
-      this._rows.length = Math.max(0, nEnd - actualDeleteCount + nInserts);
     } else if (nExpand > 0) {
       for (i = nEnd; i >= nKeep; i--) {
         rSrc = this._rows[i - 1];
@@ -820,13 +853,13 @@ export class Worksheet implements WorksheetLike {
     if (typeof results === 'function') {
       getResult = results as (row: number, col: number) => CellValue;
     } else if (Array.isArray(results)) {
-      getResult = (row: number, col: number) => {
-        const rowItem = results[row - top];
-        if (Array.isArray(rowItem)) {
-          return rowItem[col - left] as CellValue;
-        }
-        return results[(row - top) * width + (col - left)] as CellValue;
-      };
+      if (Array.isArray(results[0])) {
+        getResult = (row: number, col: number) =>
+          (results[row - top] as unknown[])[col - left] as CellValue;
+      } else {
+        getResult = (row: number, col: number) =>
+          results[(row - top) * width + (col - left)] as CellValue;
+      }
     } else {
       getResult = () => undefined;
     }
@@ -889,11 +922,12 @@ export class Worksheet implements WorksheetLike {
         sheet: true,
       };
       if (options && 'spinCount' in options) {
-        const spinCount =
-          typeof options.spinCount === 'number' ? options.spinCount : Number(options.spinCount);
-        options.spinCount = Number.isFinite(spinCount)
-          ? Math.round(Math.max(0, spinCount))
-          : 100000;
+        // force spinCount to be integer >= 0
+        const { spinCount } = options;
+        options.spinCount =
+          typeof spinCount === 'number' && Number.isFinite(spinCount)
+            ? Math.round(Math.max(0, spinCount))
+            : 100000;
       }
       if (password) {
         const saltValue = Encryptor.randomBytes(16).toString('base64');
@@ -979,7 +1013,7 @@ Please leave feedback at https://github.com/exceljs/exceljs/discussions/2575`,
 
   // ===========================================================================
   // Deprecated
-  get tabColor(): Partial<Color> | undefined {
+  get tabColor(): Partial<Color> {
     // eslint-disable-next-line no-console
     console.trace(
       'worksheet.tabColor property is now deprecated. Please use worksheet.properties.tabColor',
@@ -987,45 +1021,22 @@ Please leave feedback at https://github.com/exceljs/exceljs/discussions/2575`,
     return this.properties.tabColor;
   }
 
-  set tabColor(value: Partial<Color> | undefined) {
+  set tabColor(value: Partial<Color>) {
     // eslint-disable-next-line no-console
     console.trace(
       'worksheet.tabColor property is now deprecated. Please use worksheet.properties.tabColor',
     );
-    this.properties.tabColor = value ?? {};
+    this.properties.tabColor = value;
   }
 
   // ===========================================================================
   // Model
 
   get model(): WorksheetModel {
-    const merges: string[] = [];
-    Object.values(this._merges).forEach((merge) => {
-      if (merge) {
-        merges.push(merge.range);
-      }
-    });
+    // columns
+    const cols = Column.toModel(this.columns ?? undefined);
 
-    const model: WorksheetModel = {
-      id: this.id,
-      name: this.name,
-      dataValidations: this.dataValidations.model,
-      properties: this.properties,
-      state: this.state,
-      pageSetup: this.pageSetup,
-      headerFooter: this.headerFooter,
-      rowBreaks: this.rowBreaks,
-      views: this.views,
-      autoFilter: this.autoFilter ?? '',
-      media: this._media.map((medium) => medium.model as unknown as Media),
-      sheetProtection: this.sheetProtection,
-      tables: Object.values(this.tables).map((table) => table.model),
-      pivotTables: this.pivotTables,
-      conditionalFormattings: this.conditionalFormattings,
-      merges,
-      cols: Column.toModel(this.columns ?? undefined),
-    };
-
+    // rows
     const rows: RowModel[] = [];
     const dimensions = new Range();
     this._rows.forEach((row) => {
@@ -1035,10 +1046,36 @@ Please leave feedback at https://github.com/exceljs/exceljs/discussions/2575`,
         rows.push(rowModel);
       }
     });
-    model.rows = rows;
-    model.dimensions = dimensions;
 
-    return model;
+    // merges
+    const merges: string[] = [];
+    _.each(this._merges, (merge: Range | undefined) => {
+      if (merge) {
+        merges.push(merge.range);
+      }
+    });
+
+    return {
+      id: this.id,
+      name: this.name,
+      dataValidations: this.dataValidations.model,
+      properties: this.properties,
+      state: this.state,
+      pageSetup: this.pageSetup,
+      headerFooter: this.headerFooter,
+      rowBreaks: this.rowBreaks,
+      views: this.views,
+      autoFilter: this.autoFilter,
+      media: this._media.map((medium) => medium.model as unknown as Media),
+      sheetProtection: this.sheetProtection,
+      tables: Object.values(this.tables).map((table) => table.model),
+      pivotTables: this.pivotTables,
+      conditionalFormattings: this.conditionalFormattings,
+      cols,
+      rows,
+      dimensions,
+      merges,
+    };
   }
 
   _parseRows(model: { rows?: RowModel[] }) {
@@ -1078,21 +1115,7 @@ Please leave feedback at https://github.com/exceljs/exceljs/discussions/2575`,
     this.dataValidations = new DataValidations(
       value.dataValidations as Record<string, unknown> | undefined,
     );
-    this.properties = Object.assign(
-      {
-        defaultRowHeight: 15,
-        dyDescent: 55,
-        outlineLevelCol: 0,
-        outlineLevelRow: 0,
-        showGridLines: true,
-        outlineProperties: {
-          summaryBelow: true,
-          summaryRight: true,
-        },
-        tabColor: {},
-      },
-      value.properties,
-    );
+    this.properties = value.properties;
     this.pageSetup = value.pageSetup;
     this.headerFooter = value.headerFooter;
     this.views = value.views;
@@ -1100,17 +1123,17 @@ Please leave feedback at https://github.com/exceljs/exceljs/discussions/2575`,
     this._media = Array.isArray(value.media)
       ? value.media.map((medium) => new Image(this, medium as unknown as ImageModel))
       : [];
-    this.sheetProtection = value.sheetProtection ?? null;
+    this.sheetProtection = value.sheetProtection;
     this.tables = Array.isArray(value.tables)
       ? value.tables.reduce((tables: Record<string, Table>, table) => {
-          const t = new Table(this, table);
+          const t = new Table(this);
           t.model = table;
           tables[table.name] = t;
           return tables;
         }, {})
       : {};
-    this.pivotTables = value.pivotTables ?? [];
-    this.conditionalFormattings = value.conditionalFormattings ?? [];
+    this.pivotTables = value.pivotTables as unknown[];
+    this.conditionalFormattings = value.conditionalFormattings as unknown[];
   }
 }
 

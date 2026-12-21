@@ -1,6 +1,6 @@
-import BaseXform from '../base-xform';
-import type XmlStream from '../../../../utils/stream/xml-stream';
-import type { SaxNode } from '../base-xform';
+import BaseXform from '../base-xform.js';
+import type XmlStream from '../../../../utils/stream/xml-stream.js';
+import type { SaxNode } from '../base-xform.js';
 
 export type UnderlineValue =
   | boolean
@@ -23,7 +23,7 @@ class UnderlineXform extends BaseXform {
   }
 
   override render(xmlStream: XmlStream, model?: UnderlineValue) {
-    model = model ?? this.model;
+    model = model || this.model;
 
     if (model === true) {
       xmlStream.leafNode('u');

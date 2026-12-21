@@ -1,6 +1,6 @@
-import BaseXform from './base-xform';
-import type { SaxNode } from './base-xform';
-import type XmlStream from '../../../utils/stream/xml-stream';
+import BaseXform from './base-xform.js';
+import type { SaxNode } from './base-xform.js';
+import type XmlStream from '../../../utils/stream/xml-stream.js';
 
 interface ListXformOptions {
   tag: string;
@@ -39,7 +39,7 @@ class ListXform extends BaseXform {
     this.always = !!options.always;
     this.count = !!options.count;
     this.empty = !!options.empty;
-    this.$count = options.$count ?? 'count';
+    this.$count = options.$count || 'count';
     this.$ = options.$;
     this.childXform = options.childXform as BaseXform;
     this.maxItems = options.maxItems;

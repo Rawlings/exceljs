@@ -1,37 +1,37 @@
 import fs from 'node:fs';
 import type { PathLike } from 'node:fs';
-import { unzip, ZipWriter } from '../../utils/stream/zip';
+import { unzip, ZipWriter } from '../../utils/stream/zip.js';
 import { PassThrough, type Readable } from 'node:stream';
 
-import XmlStream from '../../utils/stream/xml-stream';
+import XmlStream from '../../utils/stream/xml-stream.js';
 
-import StylesXform from './xml/style/styles-xform';
+import StylesXform from './xml/style/styles-xform.js';
 
-import CoreXform from './xml/core/core-xform';
-import SharedStringsXform from './xml/strings/shared-strings-xform';
-import RelationshipsXform from './xml/core/relationships-xform';
-import type { RelationshipModel } from './xml/core/relationship-xform';
-import ContentTypesXform from './xml/core/content-types-xform';
-import AppXform from './xml/core/app-xform';
-import WorkbookXform from './xml/book/workbook-xform';
-import WorksheetXform from './xml/sheet/worksheet-xform';
-import type { WorksheetXformModel } from './xml/sheet/worksheet-xform';
-import DrawingXform from './xml/drawing/drawing-xform';
-import type { DrawingModel } from './xml/drawing/drawing-xform';
-import TableXform from './xml/table/table-xform';
-import type { TableModel } from './xml/table/table-xform';
-import PivotCacheRecordsXform from './xml/pivot-table/pivot-cache-records-xform';
-import PivotCacheDefinitionXform from './xml/pivot-table/pivot-cache-definition-xform';
-import PivotTableXform from './xml/pivot-table/pivot-table-xform';
-import CommentsXform from './xml/comment/comments-xform';
-import type { CommentsModel } from './xml/comment/comments-xform';
-import VmlNotesXform from './xml/comment/vml-notes-xform';
-import type { VmlNotesModel } from './xml/comment/vml-notes-xform';
-import { RelType } from './rel-type';
-import type Workbook from '../../core/workbook';
-import type { WorkbookModel } from '../../core/workbook';
+import CoreXform from './xml/core/core-xform.js';
+import SharedStringsXform from './xml/strings/shared-strings-xform.js';
+import RelationshipsXform from './xml/core/relationships-xform.js';
+import type { RelationshipModel } from './xml/core/relationship-xform.js';
+import ContentTypesXform from './xml/core/content-types-xform.js';
+import AppXform from './xml/core/app-xform.js';
+import WorkbookXform from './xml/book/workbook-xform.js';
+import WorksheetXform from './xml/sheet/worksheet-xform.js';
+import type { WorksheetXformModel } from './xml/sheet/worksheet-xform.js';
+import DrawingXform from './xml/drawing/drawing-xform.js';
+import type { DrawingModel } from './xml/drawing/drawing-xform.js';
+import TableXform from './xml/table/table-xform.js';
+import type { TableModel } from './xml/table/table-xform.js';
+import PivotCacheRecordsXform from './xml/pivot-table/pivot-cache-records-xform.js';
+import PivotCacheDefinitionXform from './xml/pivot-table/pivot-cache-definition-xform.js';
+import PivotTableXform from './xml/pivot-table/pivot-table-xform.js';
+import CommentsXform from './xml/comment/comments-xform.js';
+import type { CommentsModel } from './xml/comment/comments-xform.js';
+import VmlNotesXform from './xml/comment/vml-notes-xform.js';
+import type { VmlNotesModel } from './xml/comment/vml-notes-xform.js';
+import { RelType } from './rel-type.js';
+import type Workbook from '../../core/workbook.js';
+import type { WorkbookModel } from '../../core/workbook.js';
 
-import theme1Xml from './theme1';
+import theme1Xml from './theme1.js';
 
 function fsReadFileAsync(
   filename: PathLike,
@@ -838,18 +838,21 @@ export class XLSX {
   async _finalize(zip: ZipWriter, stream: NodeJS.WritableStream) {
     const buffer = await zip.generateAsync();
     stream.write(buffer);
+    // the original piped the zip into the destination, which ended it
+    stream.end();
     return this;
   }
 
   prepareModel(model: WriteModel, options: Partial<XlsxWriteOptions>) {
     // ensure following properties have sane values
-    model.creator = model.creator ?? 'ExcelJS';
-    model.lastModifiedBy = model.lastModifiedBy ?? 'ExcelJS';
-    model.created = model.created ?? new Date();
-    model.modified = model.modified ?? new Date();
+    model.creator = model.creator || 'ExcelJS';
+    model.lastModifiedBy = model.lastModifiedBy || 'ExcelJS';
+    model.created = model.created || new Date();
+    model.modified = model.modified || new Date();
 
-    model.useSharedStrings = options.useSharedStrings ?? true;
-    model.useStyles = options.useStyles ?? true;
+    model.useSharedStrings =
+      options.useSharedStrings !== undefined ? options.useSharedStrings : true;
+    model.useStyles = options.useStyles !== undefined ? options.useStyles : true;
     model.media = model.media ?? [];
     model.definedNames = model.definedNames ?? [];
 
@@ -906,7 +909,7 @@ export class XLSX {
     // src/core/workbook.ts); the write pipeline below treats it as the
     // dynamically-shaped bag of properties it actually is at runtime.
     const model = this.workbook.model as unknown as WriteModel;
-    const zip = new ZipWriter(options.zip);
+    const zip = new ZipWriter(options.zip, { createFolders: true });
 
     this.prepareModel(model, options);
 

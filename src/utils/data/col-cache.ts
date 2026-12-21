@@ -33,19 +33,22 @@ const colCache = {
   _hash: {},
 
   l2n(l: string): number {
-    if (!l || typeof l !== 'string') {
+    if (typeof l !== 'string' || l.length === 0) {
       throw new Error(`Out of bounds. Invalid column letter: ${l}`);
     }
+    if (l.length >= 4) {
+      throw new Error('Out of bounds. Excel supports columns from 1 to 16384');
+    }
     let col = 0;
-    const str = l.toUpperCase();
-    for (let i = 0; i < str.length; i++) {
-      const charCode = str.charCodeAt(i);
+    for (let i = 0; i < l.length; i++) {
+      const charCode = l.charCodeAt(i);
+      // column letters are case sensitive: only A-Z are valid
       if (charCode < 65 || charCode > 90) {
         throw new Error(`Out of bounds. Invalid column letter: ${l}`);
       }
       col = col * 26 + (charCode - 64);
     }
-    if (col < 1 || col > 16384) {
+    if (col > 16384) {
       throw new Error(`Out of bounds. Invalid column letter: ${l}`);
     }
     return col;
@@ -98,21 +101,23 @@ const colCache = {
       }
     }
 
-    if (!hasCol) {
-      colNumber = 0;
-    } else if (colNumber > 16384) {
+    if (hasCol && colNumber > 16384) {
       throw new Error(`Out of bounds. Invalid column letter: ${col}`);
     }
 
+    // A reference without a column part (e.g. '5', '1:1') or without a row part
+    // (e.g. 'A', 'A:A') yields an undefined col / row, exactly like the original.
+    // `Address` keeps the numeric shape most callers rely on.
     const addrStr = col + row;
-    const address: Address = {
+    const address = {
       address: addrStr,
-      col: colNumber,
-      row: rowNumber,
+      col: hasCol ? colNumber : undefined,
+      row: hasRow ? rowNumber : undefined,
       $col$row: `$${col}$${row}`,
-    };
+    } as Address;
 
-    if (colNumber <= 100 && rowNumber <= 100) {
+    // mem fix - cache only the tl 100x100 square
+    if (hasCol && hasRow && colNumber <= 100 && rowNumber <= 100) {
       (this._hash as Record<string, Address>)[addrStr] = address;
       (this._hash as Record<string, Address>)[address.$col$row] = address;
     }
@@ -121,7 +126,7 @@ const colCache = {
   },
 
   getAddress(r: number | string, c?: number): Address {
-    if (c !== undefined) {
+    if (c) {
       const address = this.n2l(c) + r;
       return this.decodeAddress(address);
     }
@@ -153,7 +158,7 @@ const colCache = {
   },
 
   decodeEx(value: string): DecodedExAddress {
-    if (!value || typeof value !== 'string') {
+    if (typeof value !== 'string') {
       return { row: 0, col: 0 };
     }
     const groups = value.match(/(?:(?:(?:'((?:[^']|'')*)')|([^'^ !]*))!)?(.*)/);

@@ -1,22 +1,9 @@
-import {
-  Worksheet,
-  type WorksheetModel,
-  type WorksheetOptions,
-  type WorksheetState,
-} from './worksheet';
-import type { ImagePayload, Image } from './image';
-import { DefinedNames, type DefinedNamesModel } from './defined-names';
-import { XLSX } from '../formats/xlsx/xlsx';
-import { CSV } from '../formats/csv/csv';
-import type { WorkbookLike, WorksheetLike } from './internal-types';
-
-function isObjectRecord(val: unknown): val is Record<string, unknown> {
-  return typeof val === 'object' && val !== null;
-}
-
-function isWorksheetState(val: unknown): val is WorksheetState {
-  return val === 'visible' || val === 'hidden' || val === 'veryHidden';
-}
+import { Worksheet, type WorksheetModel, type WorksheetOptions } from './worksheet.js';
+import type { ImagePayload, Image } from './image.js';
+import { DefinedNames, type DefinedNamesModel } from './defined-names.js';
+import { XLSX } from '../formats/xlsx/xlsx.js';
+import { CSV } from '../formats/csv/csv.js';
+import type { WorkbookLike, WorksheetLike } from './internal-types.js';
 
 // Workbook requirements
 //  Load and Save from file and stream
@@ -70,55 +57,52 @@ export interface WorkbookModel {
 }
 
 export class Workbook implements WorkbookLike {
+  // Field declaration order mirrors the order the original assigns them (own-property order);
+  // `declare`d fields only come into existence once assigned, as in the original.
   category: string;
   company: string;
-  creator: string;
+  created: Date;
   description: string;
   keywords: string;
-  lastModifiedBy: string;
-  created: Date;
   manager: string;
   modified: Date;
-  lastPrinted: Date;
   properties: WorkbookProperties;
+  calcProperties: CalculationProperties;
+  _worksheets: (Worksheet | undefined)[];
   subject: string;
   title: string;
-  calcProperties: CalculationProperties;
   views: WorkbookView[];
   media: Image[];
   pivotTables: unknown[];
-  _worksheets: (Worksheet | undefined)[];
   _definedNames: DefinedNames;
-  _xlsx: XLSX | undefined;
-  _csv: CSV | undefined;
-  _themes: unknown;
-  language: string;
-  revision: number | Date;
-  contentStatus: string;
+  declare creator: string;
+  declare lastModifiedBy: string;
+  declare lastPrinted: Date;
+  declare _xlsx: XLSX | undefined;
+  declare _csv: CSV | undefined;
+  declare _themes: unknown;
+  declare language: string;
+  declare revision: number | Date;
+  declare contentStatus: string;
 
   constructor() {
     this.category = '';
     this.company = '';
-    this.creator = '';
+    this.created = new Date();
     this.description = '';
     this.keywords = '';
-    this.lastModifiedBy = '';
-    this.created = new Date();
     this.manager = '';
     this.modified = this.created;
-    this.lastPrinted = this.created;
-    this.properties = { date1904: false };
-    this.calcProperties = { fullCalcOnLoad: false };
+    // (the typings declare the members of these, but nothing is defaulted at runtime)
+    this.properties = {} as WorkbookProperties;
+    this.calcProperties = {} as CalculationProperties;
+    this._worksheets = [];
     this.subject = '';
     this.title = '';
     this.views = [];
     this.media = [];
     this.pivotTables = [];
-    this._worksheets = [];
     this._definedNames = new DefinedNames();
-    this.language = '';
-    this.revision = 0;
-    this.contentStatus = '';
   }
 
   get xlsx() {
@@ -188,12 +172,7 @@ export class Workbook implements WorkbookLike {
   }
 
   removeWorksheetEx(worksheet: Worksheet | WorksheetLike) {
-    if (worksheet.id !== undefined) {
-      const wsId = typeof worksheet.id === 'number' ? worksheet.id : parseInt(worksheet.id, 10);
-      if (!Number.isNaN(wsId)) {
-        this._worksheets.splice(wsId, 1);
-      }
-    }
+    delete this._worksheets[worksheet.id as number];
   }
 
   removeWorksheet(id: number | string) {
@@ -208,15 +187,10 @@ export class Workbook implements WorkbookLike {
       return this._worksheets.find(Boolean);
     }
     if (typeof id === 'number') {
-      return this._worksheets[id] ?? this._worksheets.find((ws) => ws?.id === id);
+      return this._worksheets[id];
     }
     if (typeof id === 'string') {
-      const byName = this._worksheets.find((worksheet) => worksheet?.name === id);
-      if (byName) return byName;
-      const num = parseInt(id, 10);
-      if (!Number.isNaN(num)) {
-        return this._worksheets[num] ?? this._worksheets.find((ws) => ws?.id === num);
-      }
+      return this._worksheets.find((worksheet) => worksheet && worksheet.name === id);
     }
     return undefined;
   }
@@ -224,8 +198,9 @@ export class Workbook implements WorkbookLike {
   get worksheets(): Worksheet[] {
     // return a clone of _worksheets
     return this._worksheets
+      .slice(1)
       .filter((ws): ws is Worksheet => Boolean(ws))
-      .toSorted((a, b) => (a.orderNo ?? 0) - (b.orderNo ?? 0));
+      .toSorted((a, b) => (a.orderNo ?? Number.NaN) - (b.orderNo ?? Number.NaN));
   }
 
   eachSheet(iteratee: (sheet: Worksheet, id: number) => void) {
@@ -301,26 +276,19 @@ export class Workbook implements WorkbookLike {
     this.contentStatus = value.contentStatus;
 
     this.properties = value.properties;
-    this.calcProperties = { fullCalcOnLoad: value.calcProperties?.fullCalcOnLoad ?? false };
+    this.calcProperties = value.calcProperties as CalculationProperties;
     this._worksheets = [];
-    const sheets = value.sheets ?? (value.worksheets as typeof value.sheets) ?? [];
-    (value.worksheets ?? []).forEach((worksheetModel, index) => {
-      if (!isObjectRecord(worksheetModel)) return;
-      const id =
-        (typeof worksheetModel.id === 'number' ? worksheetModel.id : undefined) ?? index + 1;
-      const name = typeof worksheetModel.name === 'string' ? worksheetModel.name : `Sheet${id}`;
-      const state = isWorksheetState(worksheetModel.state) ? worksheetModel.state : undefined;
-      const orderNo = Array.isArray(sheets)
-        ? sheets.findIndex((ws) => isObjectRecord(ws) && ws.id === id)
-        : index;
+    value.worksheets.forEach((worksheetModel) => {
+      const { id, name, state } = worksheetModel as WorksheetModel;
+      const orderNo = value.sheets?.findIndex((ws) => (ws as WorksheetModel).id === id);
       const worksheet = (this._worksheets[id] = new Worksheet({
         id,
         name,
-        orderNo: orderNo >= 0 ? orderNo : index,
+        orderNo,
         state,
         workbook: this,
       }));
-      (worksheet as { model: unknown }).model = worksheetModel;
+      worksheet.model = worksheetModel as WorksheetModel;
     });
 
     (this._definedNames as { model: unknown }).model = value.definedNames;

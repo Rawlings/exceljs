@@ -1,10 +1,10 @@
-import _ from '../../../../utils/helpers/under-dash';
-import utils from '../../../../utils/helpers/utils';
-import colCache from '../../../../utils/data/col-cache';
-import BaseXform from '../base-xform';
-import { Range } from '../../../../core/range';
-import type XmlStream from '../../../../utils/stream/xml-stream';
-import type { SaxNode } from '../base-xform';
+import _ from '../../../../utils/helpers/under-dash.js';
+import utils from '../../../../utils/helpers/utils.js';
+import colCache from '../../../../utils/data/col-cache.js';
+import BaseXform from '../base-xform.js';
+import { Range } from '../../../../core/range.js';
+import type XmlStream from '../../../../utils/stream/xml-stream.js';
+import type { SaxNode } from '../base-xform.js';
 
 export interface DataValidationModel {
   type: string;

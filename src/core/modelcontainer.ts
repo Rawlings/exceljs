@@ -1,8 +1,8 @@
-import { XLSX } from '../formats/xlsx/xlsx';
+import { XLSX } from '../formats/xlsx/xlsx.js';
 
 export class ModelContainer {
   model: unknown;
-  private _xlsx: XLSX | undefined;
+  declare private _xlsx: XLSX | undefined;
 
   constructor(model: unknown) {
     this.model = model;

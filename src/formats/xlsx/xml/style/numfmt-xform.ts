@@ -1,9 +1,9 @@
-import _ from '../../../../utils/helpers/under-dash';
-import defaultNumFormats from '../../defaultnumformats';
+import _ from '../../../../utils/helpers/under-dash.js';
+import defaultNumFormats from '../../defaultnumformats.js';
 
-import BaseXform from '../base-xform';
-import type XmlStream from '../../../../utils/stream/xml-stream';
-import type { SaxNode } from '../base-xform';
+import BaseXform from '../base-xform.js';
+import type XmlStream from '../../../../utils/stream/xml-stream.js';
+import type { SaxNode } from '../base-xform.js';
 
 export interface NumFmtModel {
   id: number;
@@ -25,8 +25,6 @@ function hashDefaultFormats(): Record<string, number> {
   return hash;
 }
 const defaultFmtHash: Record<string, number> = hashDefaultFormats();
-
-import utils from '../../../../utils/helpers/utils';
 
 // NumFmt encapsulates translation between number format and xlsx
 class NumFmtXform extends BaseXform {
@@ -56,7 +54,7 @@ class NumFmtXform extends BaseXform {
         const attrs = node.attributes as Record<string, string>;
         this.model = {
           id: parseInt(attrs.numFmtId, 10),
-          formatCode: utils.xmlDecode(attrs.formatCode).replace(/[\\](.)/g, '$1'),
+          formatCode: attrs.formatCode.replace(/[\\](.)/g, '$1'),
         };
         return true;
       }

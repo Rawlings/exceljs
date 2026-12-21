@@ -1,6 +1,6 @@
-import BaseXform from '../base-xform';
-import type XmlStream from '../../../../utils/stream/xml-stream';
-import type { SaxNode } from '../base-xform';
+import BaseXform from '../base-xform.js';
+import type XmlStream from '../../../../utils/stream/xml-stream.js';
+import type { SaxNode } from '../base-xform.js';
 
 export interface ColorModel {
   argb?: string;
@@ -17,7 +17,7 @@ class ColorXform extends BaseXform {
     super();
 
     // this.name controls the xm node name
-    this.name = name ?? 'color';
+    this.name = name || 'color';
   }
 
   override get tag() {

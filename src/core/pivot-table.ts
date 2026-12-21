@@ -1,5 +1,5 @@
-import utils from '../utils/helpers/utils';
-import type { WorksheetLike } from './internal-types';
+import utils from '../utils/helpers/utils.js';
+import type { WorksheetLike } from './internal-types.js';
 
 export interface PivotTableModel {
   name?: string;

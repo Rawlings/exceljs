@@ -1,6 +1,6 @@
-import BaseXform from '../base-xform';
-import type XmlStream from '../../../../utils/stream/xml-stream';
-import type { SaxNode } from '../base-xform';
+import BaseXform from '../base-xform.js';
+import type XmlStream from '../../../../utils/stream/xml-stream.js';
+import type { SaxNode } from '../base-xform.js';
 
 export interface WorkbookCalcPropertiesModel {
   fullCalcOnLoad?: boolean;
@@ -16,11 +16,7 @@ class WorkbookCalcPropertiesXform extends BaseXform {
 
   override parseOpen(node: SaxNode) {
     if (node.name === 'calcPr') {
-      const model: WorkbookCalcPropertiesModel = {};
-      if ((node.attributes as Record<string, string>).fullCalcOnLoad) {
-        model.fullCalcOnLoad = true;
-      }
-      this.model = model;
+      this.model = {};
       return true;
     }
     return false;

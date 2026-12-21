@@ -1,15 +1,15 @@
 'use strict';
 
-import ColorXform from './color-xform';
-import BooleanXform from '../simple/boolean-xform';
-import IntegerXform from '../simple/integer-xform';
-import StringXform from '../simple/string-xform';
-import UnderlineXform from './underline-xform';
+import ColorXform from './color-xform.js';
+import BooleanXform from '../simple/boolean-xform.js';
+import IntegerXform from '../simple/integer-xform.js';
+import StringXform from '../simple/string-xform.js';
+import UnderlineXform from './underline-xform.js';
 
-import _ from '../../../../utils/helpers/under-dash';
-import BaseXform from '../base-xform';
-import type XmlStream from '../../../../utils/stream/xml-stream';
-import type { SaxNode } from '../base-xform';
+import _ from '../../../../utils/helpers/under-dash.js';
+import BaseXform from '../base-xform.js';
+import type XmlStream from '../../../../utils/stream/xml-stream.js';
+import type { SaxNode } from '../base-xform.js';
 
 export interface FontXformOptions {
   tagName: string;

@@ -14,7 +14,12 @@ describe('Workbook Writer', () => {
       };
       mockWorkbook.stream.on('finish', () => {
         try {
-          const xml = mockWorkbook.stream.read().toString();
+          const chunks: Buffer[] = [];
+          let chunk: Buffer | null;
+          while ((chunk = mockWorkbook.stream.read()) !== null) {
+            chunks.push(chunk);
+          }
+          const xml = Buffer.concat(chunks).toString();
           expect(xml).to.be.a('string');
           expect(xml).to.include('<?xml');
           expect(xml).to.include('</worksheet>');

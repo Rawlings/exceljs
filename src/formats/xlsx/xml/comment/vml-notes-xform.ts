@@ -1,9 +1,9 @@
-import XmlStream from '../../../../utils/stream/xml-stream';
+import XmlStream from '../../../../utils/stream/xml-stream.js';
 
-import BaseXform from '../base-xform';
-import VmlShapeXform from './vml-shape-xform';
-import type { VmlShapeModel } from './vml-shape-xform';
-import type { SaxNode } from '../base-xform';
+import BaseXform from '../base-xform.js';
+import VmlShapeXform from './vml-shape-xform.js';
+import type { VmlShapeModel } from './vml-shape-xform.js';
+import type { SaxNode } from '../base-xform.js';
 
 export interface VmlNotesModel {
   comments: VmlShapeModel[];

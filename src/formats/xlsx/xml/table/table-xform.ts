@@ -1,12 +1,12 @@
-import XmlStream from '../../../../utils/stream/xml-stream';
-import type { SaxNode } from '../base-xform';
+import XmlStream from '../../../../utils/stream/xml-stream.js';
+import type { SaxNode } from '../base-xform.js';
 
-import BaseXform from '../base-xform';
-import ListXform from '../list-xform';
+import BaseXform from '../base-xform.js';
+import ListXform from '../list-xform.js';
 
-import AutoFilterXform from './auto-filter-xform';
-import TableColumnXform, { type TableColumnModel } from './table-column-xform';
-import TableStyleInfoXform, { type TableStyleInfoModel } from './table-style-info-xform';
+import AutoFilterXform from './auto-filter-xform.js';
+import TableColumnXform, { type TableColumnModel } from './table-column-xform.js';
+import TableStyleInfoXform, { type TableStyleInfoModel } from './table-style-info-xform.js';
 
 export interface TableModel {
   id?: unknown;
@@ -54,7 +54,7 @@ class TableXform extends BaseXform {
       ...TableXform.TABLE_ATTRIBUTES,
       id: model.id,
       name: model.name,
-      displayName: model.displayName ?? model.name,
+      displayName: model.displayName || model.name,
       ref: model.tableRef,
       totalsRowCount: model.totalsRow ? '1' : undefined,
       totalsRowShown: model.totalsRow ? undefined : '1',

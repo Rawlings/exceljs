@@ -1,6 +1,6 @@
-import BaseXform from '../../base-xform';
-import CompositeXform from '../../composite-xform';
-import type XmlStream from '../../../../../utils/stream/xml-stream';
+import BaseXform from '../../base-xform.js';
+import CompositeXform from '../../composite-xform.js';
+import type XmlStream from '../../../../../utils/stream/xml-stream.js';
 
 export interface ExtModel {
   x14Id?: string;

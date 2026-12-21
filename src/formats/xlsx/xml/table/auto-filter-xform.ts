@@ -1,8 +1,8 @@
-import BaseXform from '../base-xform';
-import type XmlStream from '../../../../utils/stream/xml-stream';
-import type { SaxNode } from '../base-xform';
+import BaseXform from '../base-xform.js';
+import type XmlStream from '../../../../utils/stream/xml-stream.js';
+import type { SaxNode } from '../base-xform.js';
 
-import FilterColumnXform, { type FilterColumnModel } from './filter-column-xform';
+import FilterColumnXform, { type FilterColumnModel } from './filter-column-xform.js';
 
 export interface AutoFilterModel {
   autoFilterRef?: string;

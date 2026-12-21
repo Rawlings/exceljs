@@ -1,6 +1,6 @@
-import BaseXform from '../base-xform';
-import type XmlStream from '../../../../utils/stream/xml-stream';
-import type { SaxNode } from '../base-xform';
+import BaseXform from '../base-xform.js';
+import type XmlStream from '../../../../utils/stream/xml-stream.js';
+import type { SaxNode } from '../base-xform.js';
 
 export interface TableStyleInfoModel {
   theme?: string | null;
@@ -17,7 +17,7 @@ class TableStyleInfoXform extends BaseXform {
 
   override render(xmlStream: XmlStream, model: TableStyleInfoModel) {
     xmlStream.leafNode(this.tag, {
-      name: model.theme ?? undefined,
+      name: model.theme ? model.theme : undefined,
       showFirstColumn: model.showFirstColumn ? '1' : '0',
       showLastColumn: model.showLastColumn ? '1' : '0',
       showRowStripes: model.showRowStripes ? '1' : '0',

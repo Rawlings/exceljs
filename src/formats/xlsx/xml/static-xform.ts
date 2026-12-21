@@ -1,5 +1,5 @@
-import BaseXform from './base-xform';
-import XmlStream from '../../../utils/stream/xml-stream';
+import BaseXform from './base-xform.js';
+import XmlStream from '../../../utils/stream/xml-stream.js';
 
 export interface StaticNode {
   tag: string;

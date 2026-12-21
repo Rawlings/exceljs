@@ -1,11 +1,11 @@
-import TextXform from './text-xform';
-import RichTextXform from './rich-text-xform';
-import type { RichTextRunModel } from './rich-text-xform';
-import PhoneticTextXform from './phonetic-text-xform';
+import TextXform from './text-xform.js';
+import RichTextXform from './rich-text-xform.js';
+import type { RichTextRunModel } from './rich-text-xform.js';
+import PhoneticTextXform from './phonetic-text-xform.js';
 
-import BaseXform from '../base-xform';
-import type XmlStream from '../../../../utils/stream/xml-stream';
-import type { SaxNode } from '../base-xform';
+import BaseXform from '../base-xform.js';
+import type XmlStream from '../../../../utils/stream/xml-stream.js';
+import type { SaxNode } from '../base-xform.js';
 
 // <si>
 //   <r></r><r></r>...

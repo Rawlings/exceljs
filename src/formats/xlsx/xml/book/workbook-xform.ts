@@ -1,22 +1,22 @@
-import _ from '../../../../utils/helpers/under-dash';
+import _ from '../../../../utils/helpers/under-dash.js';
 
-import colCache from '../../../../utils/data/col-cache';
-import XmlStream from '../../../../utils/stream/xml-stream';
+import colCache from '../../../../utils/data/col-cache.js';
+import XmlStream from '../../../../utils/stream/xml-stream.js';
 
-import BaseXform from '../base-xform';
-import StaticXform from '../static-xform';
-import ListXform from '../list-xform';
-import DefinedNameXform from './defined-name-xform';
-import SheetXform from './sheet-xform';
-import WorkbookViewXform from './workbook-view-xform';
-import type { WorkbookViewModel } from './workbook-view-xform';
-import WorkbookPropertiesXform from './workbook-properties-xform';
-import type { WorkbookPropertiesModel } from './workbook-properties-xform';
-import WorkbookCalcPropertiesXform from './workbook-calc-properties-xform';
-import type { WorkbookCalcPropertiesModel } from './workbook-calc-properties-xform';
-import WorkbookPivotCacheXform from './workbook-pivot-cache-xform';
-import type { WorkbookPivotCacheModel } from './workbook-pivot-cache-xform';
-import type { SaxNode } from '../base-xform';
+import BaseXform from '../base-xform.js';
+import StaticXform from '../static-xform.js';
+import ListXform from '../list-xform.js';
+import DefinedNameXform from './defined-name-xform.js';
+import SheetXform from './sheet-xform.js';
+import WorkbookViewXform from './workbook-view-xform.js';
+import type { WorkbookViewModel } from './workbook-view-xform.js';
+import WorkbookPropertiesXform from './workbook-properties-xform.js';
+import type { WorkbookPropertiesModel } from './workbook-properties-xform.js';
+import WorkbookCalcPropertiesXform from './workbook-calc-properties-xform.js';
+import type { WorkbookCalcPropertiesModel } from './workbook-calc-properties-xform.js';
+import WorkbookPivotCacheXform from './workbook-pivot-cache-xform.js';
+import type { WorkbookPivotCacheModel } from './workbook-pivot-cache-xform.js';
+import type { SaxNode } from '../base-xform.js';
 
 interface SheetPageSetup {
   printArea?: string;
@@ -171,25 +171,6 @@ class WorkbookXform extends BaseXform {
       // assign name
       medium.name = medium.type + (i + 1);
     });
-
-    (model.sheets ?? []).forEach((sheet, i) => {
-      sheet.rId = sheet.rId || `rId${i + 1}`;
-    });
-    this.map.sheets.prepare(model.sheets, {
-      tag: 'sheets',
-      count: false,
-      childXform: new SheetXform(),
-    });
-    this.map.definedNames.prepare(model.definedNames, {
-      tag: 'definedNames',
-      count: false,
-      childXform: new DefinedNameXform(),
-    });
-    this.map.pivotCaches.prepare(model.pivotTables, {
-      tag: 'pivotCaches',
-      count: false,
-      childXform: new WorkbookPivotCacheXform(),
-    });
   }
 
   override render(xmlStream: XmlStream, model: WorkbookXformModel) {
@@ -243,7 +224,7 @@ class WorkbookXform extends BaseXform {
           sheets: this.map.sheets.model,
           properties: this.map.workbookPr.model ?? {},
           views: this.map.bookViews.model,
-          calcProperties: this.map.calcPr.model ?? {},
+          calcProperties: {},
         };
         if (this.map.definedNames.model) {
           model.definedNames = this.map.definedNames.model;
@@ -292,7 +273,6 @@ class WorkbookXform extends BaseXform {
         worksheets[index++] = worksheet;
       }
     });
-    model.worksheets = worksheets;
 
     // reconcile print areas
     const definedNames: DefinedNameItem[] = [];
@@ -315,7 +295,7 @@ class WorkbookXform extends BaseXform {
 
           const dollarRegex = /\$/g;
 
-          const rowRangeRegex = /\$?\d+:\$?\d+/;
+          const rowRangeRegex = /\$\d+:\$\d+/;
           const rowRangeMatches = rangeString.match(rowRangeRegex);
 
           if (rowRangeMatches?.length) {
@@ -323,7 +303,7 @@ class WorkbookXform extends BaseXform {
             worksheet.pageSetup.printTitlesRow = range.replace(dollarRegex, '');
           }
 
-          const columnRangeRegex = /\$?[A-Z]+:\$?[A-Z]+/;
+          const columnRangeRegex = /\$[A-Z]+:\$[A-Z]+/;
           const columnRangeMatches = rangeString.match(columnRangeRegex);
 
           if (columnRangeMatches?.length) {

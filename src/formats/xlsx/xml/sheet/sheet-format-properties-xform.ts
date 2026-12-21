@@ -1,7 +1,7 @@
-import _ from '../../../../utils/helpers/under-dash';
-import BaseXform from '../base-xform';
-import type XmlStream from '../../../../utils/stream/xml-stream';
-import type { SaxNode } from '../base-xform';
+import _ from '../../../../utils/helpers/under-dash.js';
+import BaseXform from '../base-xform.js';
+import type XmlStream from '../../../../utils/stream/xml-stream.js';
+import type { SaxNode } from '../base-xform.js';
 
 export interface SheetFormatPropertiesModel {
   defaultRowHeight?: number;
@@ -20,12 +20,18 @@ class SheetFormatPropertiesXform extends BaseXform {
     if (model) {
       const attributes: Record<string, unknown> = {
         defaultRowHeight: model.defaultRowHeight,
-        defaultColWidth: model.defaultColWidth,
-        customHeight: !model.defaultRowHeight || model.defaultRowHeight !== 15 ? '1' : undefined,
         outlineLevelRow: model.outlineLevelRow,
         outlineLevelCol: model.outlineLevelCol,
         'x14ac:dyDescent': model.dyDescent,
       };
+      if (model.defaultColWidth) {
+        attributes.defaultColWidth = model.defaultColWidth;
+      }
+
+      // default value for 'defaultRowHeight' is 15, this should not be 'custom'
+      if (!model.defaultRowHeight || model.defaultRowHeight !== 15) {
+        attributes.customHeight = '1';
+      }
 
       if (_.some(attributes, (value) => value !== undefined)) {
         xmlStream.leafNode('sheetFormatPr', attributes);

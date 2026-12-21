@@ -1,3 +1,4 @@
+import Excel from '../../../src/index';
 import { createSheetMock } from '../../helpers/index';
 
 import Enums from '../../../src/core/enums';
@@ -350,5 +351,99 @@ describe('Row', () => {
 
     expect(row1.cellCount).to.equal(5);
     expect(row1.actualCellCount).to.equal(4);
+  });
+});
+
+describe('Row (original exceljs parity)', () => {
+  const makeSheet = () => {
+    const wb = new Excel.Workbook();
+    const ws = wb.addWorksheet('S');
+    ws.columns = [{ key: 'id' }, { key: 'name' }, { key: 'dob' }];
+    return ws;
+  };
+
+  it('assigns object values by column key only and ignores unknown keys', () => {
+    const ws = makeSheet();
+    const row = ws.getRow(5);
+    row.values = { id: 1, name: 'x', unknown: 4, A: 9, dob: undefined };
+    expect(row.values).to.deep.equal([, 1, 'x']);
+    expect(row.cellCount).to.equal(2);
+    expect(row.dimensions).to.deep.equal({ min: 1, max: 2 });
+  });
+
+  it('dimensions only count non-null cells', () => {
+    const ws = makeSheet();
+    const row = ws.getRow(6);
+    row.values = [undefined, 'a', undefined, 'c'];
+    row.getCell(5);
+    expect(row.cellCount).to.equal(5);
+    expect(row.dimensions).to.deep.equal({ min: 2, max: 4 });
+    expect(ws.getRow(9).dimensions).to.equal(null);
+  });
+
+  it('height is a plain property that does not touch worksheet properties', () => {
+    const ws = makeSheet();
+    const row = ws.getRow(7);
+    row.height = 30;
+    expect(ws.properties).to.not.have.property('customRowHeight');
+    expect(row.height).to.equal(30);
+  });
+
+  it('model is only null when there is neither a height nor a cell', () => {
+    const ws = makeSheet();
+    const row = ws.getRow(7);
+    expect(row.model).to.equal(null);
+    row.height = 30;
+    expect(row.model).to.deep.equal({
+      cells: [],
+      number: 7,
+      min: 0,
+      max: 0,
+      height: 30,
+      style: {},
+      hidden: false,
+      outlineLevel: 0,
+      collapsed: false,
+    });
+  });
+
+  it('model setter validates the row number, resets height and defaults style', () => {
+    const ws = makeSheet();
+    const row = ws.getRow(2);
+    row.height = 15;
+    row.style = { font: { bold: true } };
+    expect(() => {
+      row.model = { number: 3, cells: [] } as never;
+    }).to.throw('Invalid row number in model');
+    row.model = { number: 2, cells: [{ address: 'B2', type: 2, value: 5 }] } as never;
+    expect(row.height).to.equal(undefined);
+    expect(row.style).to.deep.equal({});
+    expect(row.values).to.deep.equal([, , 5]);
+  });
+
+  it('splice does not truncate the trailing (now empty) cells', () => {
+    const ws = makeSheet();
+    const row = ws.getRow(1);
+    row.values = [1, 'a', 'b', 'c', 'd', 'e'];
+    row.splice(2, 2);
+    expect(row.cellCount).to.equal(6);
+    expect(row.values).to.deep.equal([, 1, 'c', 'd', 'e']);
+  });
+
+  it('getCell reports the original errors', () => {
+    const row = makeSheet().getRow(1);
+    expect(() => row.getCell('ZZZZ')).to.throw(
+      'Out of bounds. Excel supports columns from 1 to 16384',
+    );
+    expect(() => row.getCell('a')).to.throw('Out of bounds. Invalid column letter: a');
+    expect(() => row.getCell(0)).to.throw(
+      '0 is out of bounds. Excel supports columns from 1 to 16384',
+    );
+  });
+
+  it('outlineLevel falls back to 0 for falsy values', () => {
+    const row = makeSheet().getRow(3);
+    row.outlineLevel = null as never;
+    expect(row.outlineLevel).to.equal(0);
   });
 });

@@ -71,3 +71,25 @@ describe('under-dash', () => {
     });
   });
 });
+
+describe('under-dash (original exceljs parity)', () => {
+  it('isObject is only true for plain object tags', () => {
+    expect(_.isObject({})).to.equal(true);
+    expect(_.isObject(new Date())).to.equal(false);
+    expect(_.isObject([])).to.equal(false);
+    expect(_.isObject(null)).to.equal(false);
+  });
+
+  it('deepMerge assigns dates by reference and tolerates a falsy target', () => {
+    const date = new Date(5);
+    const merged = _.deepMerge({}, { a: date }) as { a: Date };
+    expect(merged.a).to.equal(date);
+    expect(_.deepMerge(0, { a: 1 })).to.deep.equal({ a: 1 });
+  });
+
+  it('escapeHtml does not escape apostrophes before the first special character', () => {
+    expect(_.escapeHtml("it's")).to.equal("it's");
+    expect(_.escapeHtml("a'b<c'")).to.equal("a'b&lt;c&apos;");
+    expect(_.escapeHtml('')).to.equal('');
+  });
+});

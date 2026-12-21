@@ -1,8 +1,8 @@
-import _ from '../../../../utils/helpers/under-dash';
+import _ from '../../../../utils/helpers/under-dash.js';
 
-import { Range } from '../../../../core/range';
-import colCache from '../../../../utils/data/col-cache';
-import * as Enums from '../../../../core/enums';
+import { Range } from '../../../../core/range.js';
+import colCache from '../../../../utils/data/col-cache.js';
+import * as Enums from '../../../../core/enums.js';
 
 interface MergeInput {
   address: string;

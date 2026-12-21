@@ -1,125 +1,14 @@
 import { EventEmitter } from 'node:events';
-import { XMLParser } from 'fast-xml-parser';
 
-import _ from '../utils/helpers/under-dash';
-import utils from '../utils/helpers/utils';
-import colCache from '../utils/data/col-cache';
-import { Range as Dimensions } from '../core/range';
+import utils from '../utils/helpers/utils.js';
+import parseSax from '../utils/helpers/parse-sax.js';
+import colCache from '../utils/data/col-cache.js';
+import { Range as Dimensions } from '../core/range.js';
 
-import { Row } from '../core/row';
-import { Column } from '../core/column';
-import type { CellLike } from '../core/internal-types';
-import type { CellErrorValue, CellValue } from '../core/cell';
-
-// ---------------------------------------------------------------------------
-// Internal helpers
-// ---------------------------------------------------------------------------
-
-const textDecoder = new TextDecoder('utf-8');
-
-const VALID_ERRORS: ReadonlySet<string> = new Set([
-  '#N/A',
-  '#REF!',
-  '#NAME?',
-  '#DIV/0!',
-  '#NULL!',
-  '#VALUE!',
-  '#NUM!',
-]);
-
-function isCellError(val: string): val is CellErrorValue['error'] {
-  return VALID_ERRORS.has(val);
-}
-
-function decodeChunk(chunk: unknown): string {
-  if (typeof chunk === 'string') return chunk;
-  if (chunk instanceof Uint8Array) return textDecoder.decode(chunk);
-  if (Buffer.isBuffer(chunk)) return textDecoder.decode(chunk);
-  return String(chunk);
-}
-
-/** Extract text content from a fast-xml-parser node value. */
-function getNodeText(val: unknown): string {
-  if (val === undefined || val === null) return '';
-  if (Array.isArray(val)) {
-    return getNodeText(val[0]);
-  }
-  if (typeof val === 'string' || typeof val === 'number' || typeof val === 'boolean') {
-    return String(val);
-  }
-  if (typeof val === 'object' && '#text' in val) {
-    return String(val['#text']);
-  }
-  return '';
-}
-
-// Shared XMLParser for worksheet XML
-const worksheetParser = new XMLParser({
-  ignoreAttributes: false,
-  attributeNamePrefix: '',
-  parseAttributeValue: false,
-  htmlEntities: true,
-  trimValues: false,
-  parseTagValue: false,
-  textNodeName: '#text',
-  isArray: (name: string) => ['col', 'row', 'c', 'hyperlink'].includes(name),
-});
-
-interface RawHyperlink {
-  ref?: string;
-  'r:id'?: string;
-}
-
-interface RawCol {
-  min?: string | number;
-  max?: string | number;
-  width?: string | number;
-  style?: string | number;
-  ':@'?: Record<string, string>;
-}
-
-interface RawFormula {
-  '#text'?: unknown;
-  t?: string;
-  ref?: string;
-  si?: number | string;
-}
-
-interface RawCell {
-  r?: string;
-  s?: string | number;
-  t?: string;
-  f?: string | RawFormula;
-  v?: unknown;
-  is?: { t?: unknown };
-  ':@'?: Record<string, string>;
-}
-
-interface RawRow {
-  r?: string | number;
-  ht?: string | number;
-  s?: string | number;
-  c?: RawCell | RawCell[];
-  ':@'?: Record<string, string>;
-}
-
-interface RawWorksheetDoc {
-  worksheet?: {
-    cols?: {
-      col?: RawCol | RawCol[];
-    };
-    sheetData?: {
-      row?: RawRow | RawRow[];
-    };
-    hyperlinks?: {
-      hyperlink?: RawHyperlink | RawHyperlink[];
-    };
-  };
-}
-
-function isRawWorksheetDoc(val: unknown): val is RawWorksheetDoc {
-  return typeof val === 'object' && val !== null && 'worksheet' in val;
-}
+import { Row } from '../core/row.js';
+import { Column } from '../core/column.js';
+import type { CellLike } from '../core/internal-types.js';
+import type { CellErrorValue, CellValue } from '../core/cell.js';
 
 // ---------------------------------------------------------------------------
 // WorksheetReader
@@ -140,9 +29,32 @@ export interface WorksheetReaderOptions {
   };
 }
 
-interface WorksheetEvent {
-  eventType: 'row' | 'hyperlink';
-  value: unknown;
+interface WorksheetHyperlink {
+  ref: string | undefined;
+  rId: string | undefined;
+}
+
+type WorksheetEvent =
+  | { eventType: 'row'; value: Row }
+  | { eventType: 'hyperlink'; value: WorksheetHyperlink };
+
+interface TextAccumulator {
+  text: string;
+}
+
+interface CellState {
+  ref: string;
+  s: number;
+  t: string | undefined;
+  f?: TextAccumulator;
+  v?: TextAccumulator;
+}
+
+interface ColumnDefinition {
+  min: number;
+  max: number;
+  width: number;
+  styleId: number;
 }
 
 export class WorksheetReader extends EventEmitter {
@@ -270,7 +182,6 @@ export class WorksheetReader extends EventEmitter {
         emitSheet = true;
         break;
       case 'prep':
-      case undefined:
       default:
         break;
     }
@@ -281,7 +192,6 @@ export class WorksheetReader extends EventEmitter {
       case 'cache':
         this.hyperlinks = hyperlinks = {};
         break;
-      case undefined:
       default:
         break;
     }
@@ -292,222 +202,223 @@ export class WorksheetReader extends EventEmitter {
     // references
     const { sharedStrings, styles, properties } = this.workbook;
 
-    // Collect all XML chunks
-    const parts: string[] = [];
-    for await (const chunk of iterator) {
-      parts.push(decodeChunk(chunk));
-    }
-    const xml = parts.join('');
-    if (!xml) return;
+    // xml position
+    let inCols = false;
+    let inRows = false;
+    let inHyperlinks = false;
 
-    const rawDoc: unknown = worksheetParser.parse(xml);
-    if (!isRawWorksheetDoc(rawDoc)) return;
-    const ws = rawDoc.worksheet;
-    if (!ws) return;
+    // parse state
+    let cols: ColumnDefinition[] = [];
+    let row: Row | null = null;
+    let c: CellState | null = null;
+    let current: TextAccumulator | null = null;
+    for await (const events of parseSax(iterator)) {
+      const worksheetEvents: WorksheetEvent[] = [];
+      for (const event of events) {
+        if (event.eventType === 'opentag') {
+          const node = event.value;
+          if (emitSheet) {
+            switch (node.name) {
+              case 'cols':
+                inCols = true;
+                cols = [];
+                break;
+              case 'sheetData':
+                inRows = true;
+                break;
 
-    // -----------------------------------------------------------------------
-    // Hyperlinks from <hyperlinks> element — parsed FIRST so we can apply
-    // them to cells during row processing (fixes ordering issue in old code).
-    // -----------------------------------------------------------------------
-    if ((emitHyperlinks || hyperlinks) && ws.hyperlinks?.hyperlink) {
-      const rawHyperlinks = Array.isArray(ws.hyperlinks.hyperlink)
-        ? ws.hyperlinks.hyperlink
-        : [ws.hyperlinks.hyperlink];
-      for (const hl of rawHyperlinks) {
-        if (hl.ref) {
-          const hyperlink: Record<string, unknown> = {
-            ref: hl.ref,
-            rId: hl['r:id'],
-          };
-          if (hyperlinks) {
-            hyperlinks[hl.ref] = hyperlink;
-          }
-        }
-      }
-    }
-
-    // -----------------------------------------------------------------------
-    // Columns
-    // -----------------------------------------------------------------------
-    if (emitSheet && ws.cols?.col) {
-      const rawCols = Array.isArray(ws.cols.col) ? ws.cols.col : [ws.cols.col];
-      const cols = rawCols.map((col) => {
-        const cAttrs = col[':@'] ?? col;
-        return {
-          min: parseInt(String(cAttrs.min ?? col.min ?? '0'), 10),
-          max: parseInt(String(cAttrs.max ?? col.max ?? '0'), 10),
-          width: parseFloat(String(cAttrs.width ?? col.width ?? '0')),
-          styleId: parseInt(String(cAttrs.style ?? col.style ?? '0'), 10),
-        };
-      });
-      this._columns = Column.fromModel(this, cols);
-    }
-
-    // -----------------------------------------------------------------------
-    // Rows & cells
-    // -----------------------------------------------------------------------
-    if (emitSheet && ws.sheetData?.row) {
-      const rowNodes = Array.isArray(ws.sheetData.row) ? ws.sheetData.row : [ws.sheetData.row];
-      for (const rowNode of rowNodes) {
-        const worksheetEvents: WorksheetEvent[] = [];
-
-        const rAttrs = rowNode[':@'] ?? rowNode;
-        const r = parseInt(String(rAttrs.r ?? rowNode.r ?? '0'), 10);
-        const row = new Row(this, r);
-
-        const ht = rAttrs.ht ?? rowNode.ht;
-        if (ht !== undefined) {
-          row.height = parseFloat(String(ht));
-        }
-        const rowStyle = rAttrs.s ?? rowNode.s;
-        if (rowStyle !== undefined) {
-          const styleId = parseInt(String(rowStyle), 10);
-          const style = styles?.getStyleModel(styleId);
-          if (style) {
-            row.style = style;
-          }
-        }
-
-        const cellNodes = Array.isArray(rowNode.c) ? rowNode.c : rowNode.c ? [rowNode.c] : [];
-        for (const cellNode of cellNodes) {
-          const cAttrs = cellNode[':@'] ?? cellNode;
-          const cellRef = cAttrs.r ?? cellNode.r ?? '';
-          if (!cellRef) continue;
-          const address = colCache.decodeAddress(cellRef);
-          const cell = row.getCell(address.col);
-
-          // Cell style
-          const cellStyle = cAttrs.s ?? cellNode.s;
-          if (cellStyle !== undefined) {
-            const styleId = parseInt(String(cellStyle), 10);
-            const style = styles?.getStyleModel(styleId);
-            if (style) {
-              cell.style = style;
-            }
-          }
-
-          const cellType = cAttrs.t ?? cellNode.t;
-          const fNode = cellNode.f;
-          const vNode = cellNode.v;
-
-          if (fNode !== undefined) {
-            // ---------------------------------------------------------------
-            // Formula cell
-            // ---------------------------------------------------------------
-            const formulaText = getNodeText(fNode);
-            const fAttrs = typeof fNode === 'object' ? fNode : undefined;
-
-            const cellValue: Record<string, unknown> = {};
-            if (formulaText) cellValue.formula = formulaText;
-            if (fAttrs?.t) cellValue.shareType = fAttrs.t;
-            if (fAttrs?.ref) cellValue.ref = fAttrs.ref;
-            if (fAttrs?.si !== undefined) cellValue.si = fAttrs.si;
-
-            if (vNode !== undefined) {
-              const vText = getNodeText(vNode);
-              if (cellType === 'str') {
-                cellValue.result = vText;
-              } else if (cellType === 'b') {
-                cellValue.result = parseInt(vText, 10) !== 0;
-              } else if (cellType === 'e') {
-                cellValue.result = { error: vText };
-              } else {
-                cellValue.result = parseFloat(vText);
-              }
-            }
-            cell.value = cellValue as unknown as CellValue;
-          } else if (vNode !== undefined) {
-            // ---------------------------------------------------------------
-            // Value cell
-            // ---------------------------------------------------------------
-            const vText = getNodeText(vNode);
-            switch (cellType) {
-              case 's': {
-                const index = parseInt(vText, 10);
-                if (sharedStrings?.[index] !== undefined) {
-                  cell.value = sharedStrings[index] as CellValue;
-                } else {
-                  cell.value = { sharedString: index } as unknown as CellValue;
+              case 'col':
+                if (inCols) {
+                  cols.push({
+                    min: parseInt(node.attributes.min ?? '', 10),
+                    max: parseInt(node.attributes.max ?? '', 10),
+                    width: parseFloat(node.attributes.width ?? ''),
+                    styleId: parseInt(node.attributes.style || '0', 10),
+                  });
                 }
                 break;
-              }
 
-              case 'inlineStr':
-              case 'str':
-                cell.value = vText;
+              case 'row':
+                if (inRows) {
+                  const r = parseInt(node.attributes.r ?? '', 10);
+                  row = new Row(this, r);
+                  if (node.attributes.ht) {
+                    row.height = parseFloat(node.attributes.ht);
+                  }
+                  if (node.attributes.s) {
+                    const styleId = parseInt(node.attributes.s, 10);
+                    const style = styles?.getStyleModel(styleId);
+                    if (style) {
+                      row.style = style;
+                    }
+                  }
+                }
                 break;
-
-              case 'e':
-                cell.value = { error: isCellError(vText) ? vText : '#VALUE!' };
+              case 'c':
+                if (row) {
+                  c = {
+                    ref: node.attributes.r ?? '',
+                    s: parseInt(node.attributes.s ?? '', 10),
+                    t: node.attributes.t,
+                  };
+                }
                 break;
-
-              case 'b':
-                cell.value = parseInt(vText, 10) !== 0;
+              case 'f':
+                if (c) {
+                  current = c.f = { text: '' };
+                }
                 break;
-
-              case undefined:
+              case 'v':
+                if (c) {
+                  current = c.v = { text: '' };
+                }
+                break;
+              case 'is':
+              case 't':
+                if (c) {
+                  current = c.v = { text: '' };
+                }
+                break;
               default:
-                if (utils.isDateFmt(cell.numFmt ?? '')) {
-                  cell.value = utils.excelToDate(parseFloat(vText), properties?.model?.date1904);
-                } else {
-                  cell.value = parseFloat(vText);
-                }
                 break;
             }
-          } else if (cellNode.is !== undefined) {
-            // ---------------------------------------------------------------
-            // Inline string cell
-            // ---------------------------------------------------------------
-            const isNode = cellNode.is;
-            const tNode = typeof isNode === 'object' ? isNode.t : undefined;
-            cell.value = tNode !== undefined ? getNodeText(tNode) : '';
           }
 
-          // Apply cached hyperlink if present
-          if (hyperlinks && cellRef) {
-            const hyperlink = hyperlinks[cellRef];
-            if (hyperlink !== undefined) {
-              // NB: `text` is a getter-only accessor on Cell (no setter) —
-              // this assignment already throws a TypeError at runtime in the
-              // original code too (classes are always strict mode); preserved
-              // verbatim rather than silently fixed during a typing pass.
-              (cell as CellLike).text = cell.value as string | undefined;
-              cell.value = undefined;
-              (cell as CellLike).hyperlink =
-                typeof hyperlink === 'string'
-                  ? hyperlink
-                  : (hyperlink?.hyperlink as string | undefined);
+          // =================================================================
+          //
+          if (emitHyperlinks || hyperlinks) {
+            switch (node.name) {
+              case 'hyperlinks':
+                inHyperlinks = true;
+                break;
+              case 'hyperlink':
+                if (inHyperlinks) {
+                  const hyperlink = {
+                    ref: node.attributes.ref,
+                    rId: node.attributes['r:id'],
+                  };
+                  if (emitHyperlinks) {
+                    worksheetEvents.push({ eventType: 'hyperlink', value: hyperlink });
+                  } else if (hyperlinks && hyperlink.ref !== undefined) {
+                    hyperlinks[hyperlink.ref] = hyperlink;
+                  }
+                }
+                break;
+              default:
+                break;
             }
           }
-        }
+        } else if (event.eventType === 'text') {
+          // only text data is for sheet values
+          if (emitSheet && current) {
+            current.text += event.value;
+          }
+        } else {
+          const node = event.value;
+          if (emitSheet) {
+            switch (node.name) {
+              case 'cols':
+                inCols = false;
+                this._columns = Column.fromModel(this, cols);
+                break;
+              case 'sheetData':
+                inRows = false;
+                break;
 
-        this._dimensions.expandRow(row);
-        worksheetEvents.push({ eventType: 'row', value: row });
+              case 'row':
+                if (row) {
+                  this._dimensions.expandRow(row);
+                  worksheetEvents.push({ eventType: 'row', value: row });
+                }
+                row = null;
+                break;
 
-        if (worksheetEvents.length > 0) {
-          yield worksheetEvents;
+              case 'c':
+                if (row && c) {
+                  const address = colCache.decodeAddress(c.ref);
+                  const cell = row.getCell(address.col);
+                  if (c.s) {
+                    const style = styles?.getStyleModel(c.s);
+                    if (style) {
+                      cell.style = style;
+                    }
+                  }
+
+                  if (c.f) {
+                    const cellValue: { formula: string; result?: string | number } = {
+                      formula: c.f.text,
+                    };
+                    if (c.v) {
+                      if (c.t === 'str') {
+                        cellValue.result = utils.xmlDecode(c.v.text);
+                      } else {
+                        cellValue.result = parseFloat(c.v.text);
+                      }
+                    }
+                    cell.value = cellValue as CellValue;
+                  } else if (c.v) {
+                    switch (c.t) {
+                      case 's': {
+                        const index = parseInt(c.v.text, 10);
+                        if (sharedStrings) {
+                          cell.value = sharedStrings[index] as CellValue;
+                        } else {
+                          // not part of the public CellValue union, but this is what the cell
+                          // type detection recognises as a (not yet resolved) shared string
+                          cell.value = { sharedString: index } as unknown as CellValue;
+                        }
+                        break;
+                      }
+
+                      case 'inlineStr':
+                      case 'str':
+                        cell.value = utils.xmlDecode(c.v.text);
+                        break;
+
+                      case 'e':
+                        cell.value = { error: c.v.text as CellErrorValue['error'] };
+                        break;
+
+                      case 'b':
+                        cell.value = parseInt(c.v.text, 10) !== 0;
+                        break;
+
+                      default:
+                        if (utils.isDateFmt(cell.numFmt ?? '')) {
+                          cell.value = utils.excelToDate(
+                            parseFloat(c.v.text),
+                            properties?.model?.date1904,
+                          );
+                        } else {
+                          cell.value = parseFloat(c.v.text);
+                        }
+                        break;
+                    }
+                  }
+                  if (hyperlinks) {
+                    const hyperlink = hyperlinks[c.ref];
+                    if (hyperlink) {
+                      // NB: `text` is a getter-only accessor on Cell, so (as in the original
+                      // implementation) this assignment throws a TypeError at runtime.
+                      (cell as CellLike).text = cell.value as string | undefined;
+                      cell.value = undefined;
+                      (cell as CellLike).hyperlink = hyperlink as unknown as string;
+                    }
+                  }
+                  c = null;
+                }
+                break;
+              default:
+                break;
+            }
+          }
+          if ((emitHyperlinks || hyperlinks) && node.name === 'hyperlinks') {
+            inHyperlinks = false;
+          }
         }
       }
-    }
-
-    // -----------------------------------------------------------------------
-    // Emit hyperlink events (emit mode — emit after rows are done)
-    // -----------------------------------------------------------------------
-    if (emitHyperlinks && ws.hyperlinks?.hyperlink) {
-      const rawHyperlinks = Array.isArray(ws.hyperlinks.hyperlink)
-        ? ws.hyperlinks.hyperlink
-        : [ws.hyperlinks.hyperlink];
-      const hyperlinkEvents: WorksheetEvent[] = [];
-      for (const hl of rawHyperlinks) {
-        if (hl.ref) {
-          hyperlinkEvents.push({
-            eventType: 'hyperlink',
-            value: { ref: hl.ref, rId: hl['r:id'] },
-          });
-        }
-      }
-      if (hyperlinkEvents.length > 0) {
-        yield hyperlinkEvents;
+      if (worksheetEvents.length > 0) {
+        yield worksheetEvents;
       }
     }
   }

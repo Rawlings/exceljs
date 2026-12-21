@@ -1,5 +1,5 @@
-import _ from '../utils/helpers/under-dash';
-import type { Comment } from './cell';
+import _ from '../utils/helpers/under-dash.js';
+import type { Comment } from './cell.js';
 
 export interface NoteModel {
   type: 'note';

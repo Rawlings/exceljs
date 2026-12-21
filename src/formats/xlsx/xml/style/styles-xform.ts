@@ -1,21 +1,21 @@
-import * as Enums from '../../../../core/enums';
-import XmlStream from '../../../../utils/stream/xml-stream';
+import * as Enums from '../../../../core/enums.js';
+import XmlStream from '../../../../utils/stream/xml-stream.js';
 
-import BaseXform from '../base-xform';
-import StaticXform from '../static-xform';
-import ListXform from '../list-xform';
-import FontXform from './font-xform';
-import FillXform from './fill-xform';
-import type { FillModel } from './fill-xform';
-import BorderXform from './border-xform';
-import type { BorderModel } from './border-xform';
-import NumFmtXform from './numfmt-xform';
-import StyleXform from './style-xform';
-import type { StyleXfModel } from './style-xform';
-import DxfXform from './dxf-xform';
-import type { AlignmentModel } from './alignment-xform';
-import type { ProtectionModel } from './protection-xform';
-import type { SaxNode } from '../base-xform';
+import BaseXform from '../base-xform.js';
+import StaticXform from '../static-xform.js';
+import ListXform from '../list-xform.js';
+import FontXform from './font-xform.js';
+import FillXform from './fill-xform.js';
+import type { FillModel } from './fill-xform.js';
+import BorderXform from './border-xform.js';
+import type { BorderModel } from './border-xform.js';
+import NumFmtXform from './numfmt-xform.js';
+import StyleXform from './style-xform.js';
+import type { StyleXfModel } from './style-xform.js';
+import DxfXform from './dxf-xform.js';
+import type { AlignmentModel } from './alignment-xform.js';
+import type { ProtectionModel } from './protection-xform.js';
+import type { SaxNode } from '../base-xform.js';
 
 // custom numfmt ids start here
 const NUMFMT_BASE = 164;
@@ -306,7 +306,7 @@ class StylesXform extends BaseXform {
     }
 
     const style: StyleXfModel & { numFmtId?: number } = {};
-    cellType = cellType ?? Enums.ValueType.Number;
+    cellType = cellType || Enums.ValueType.Number;
 
     if (model.numFmt) {
       style.numFmtId = this._addNumFmtStr(model.numFmt);

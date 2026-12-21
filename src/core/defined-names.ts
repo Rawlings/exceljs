@@ -1,9 +1,9 @@
-import _ from '../utils/helpers/under-dash';
-import colCache from '../utils/data/col-cache';
-import type { DecodedExAddress } from '../utils/data/col-cache';
-import { CellMatrix } from '../utils/data/cell-matrix';
-import type { MatrixCell } from '../utils/data/cell-matrix';
-import { Range } from './range';
+import _ from '../utils/helpers/under-dash.js';
+import colCache from '../utils/data/col-cache.js';
+import type { DecodedExAddress } from '../utils/data/col-cache.js';
+import { CellMatrix } from '../utils/data/cell-matrix.js';
+import type { MatrixCell } from '../utils/data/cell-matrix.js';
+import { Range } from './range.js';
 
 const rangeRegexp = /[$](\w+)[$](\d+)(:[$](\w+)[$](\d+))?/;
 
@@ -40,21 +40,12 @@ export class DefinedNames {
 
   addEx(location: DecodedExAddress, name: string) {
     const matrix = this.getMatrix(name);
-    const top = location.top;
-    const left = location.left;
-    const right = location.right;
-    const bottom = location.bottom;
-    if (
-      typeof top === 'number' &&
-      typeof left === 'number' &&
-      typeof right === 'number' &&
-      typeof bottom === 'number'
-    ) {
-      const sheetName = location.sheetName ?? '';
+    const { top, left, right, bottom } = location;
+    if (top && left !== undefined && right !== undefined && bottom !== undefined) {
       for (let col = left; col <= right; col++) {
         for (let row = top; row <= bottom; row++) {
           const address = {
-            sheetName,
+            sheetName: location.sheetName,
             address: colCache.n2l(col) + row,
             row,
             col,

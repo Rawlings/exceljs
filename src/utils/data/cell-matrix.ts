@@ -1,5 +1,5 @@
-import colCache from './col-cache';
-import type { DecodedExAddress } from './col-cache';
+import colCache from './col-cache.js';
+import type { DecodedExAddress } from './col-cache.js';
 
 export interface MatrixCell {
   sheetName: string;

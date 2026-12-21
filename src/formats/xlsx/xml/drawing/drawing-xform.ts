@@ -1,10 +1,10 @@
-import colCache from '../../../../utils/data/col-cache';
-import XmlStream from '../../../../utils/stream/xml-stream';
+import colCache from '../../../../utils/data/col-cache.js';
+import XmlStream from '../../../../utils/stream/xml-stream.js';
 
-import BaseXform from '../base-xform';
-import TwoCellAnchorXform, { type TwoCellAnchorModel } from './two-cell-anchor-xform';
-import OneCellAnchorXform from './one-cell-anchor-xform';
-import type { SaxNode } from '../base-xform';
+import BaseXform from '../base-xform.js';
+import TwoCellAnchorXform, { type TwoCellAnchorModel } from './two-cell-anchor-xform.js';
+import OneCellAnchorXform from './one-cell-anchor-xform.js';
+import type { SaxNode } from '../base-xform.js';
 
 type AnchorModel = TwoCellAnchorModel & { anchorType?: string };
 

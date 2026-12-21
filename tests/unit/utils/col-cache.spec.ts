@@ -85,3 +85,47 @@ describe('colCache', () => {
     });
   });
 });
+
+describe('colCache (original exceljs parity)', () => {
+  it('l2n is case sensitive and reports the original messages', () => {
+    expect(() => colCache.l2n('a')).to.throw('Out of bounds. Invalid column letter: a');
+    expect(() => colCache.l2n('AAAA')).to.throw(
+      'Out of bounds. Excel supports columns from 1 to 16384',
+    );
+    expect(() => colCache.l2n('XFE')).to.throw('Out of bounds. Invalid column letter: XFE');
+  });
+
+  it('decodeAddress leaves missing col / row undefined', () => {
+    expect(colCache.decodeAddress('A')).to.deep.equal({
+      address: 'A',
+      col: 1,
+      row: undefined,
+      $col$row: '$A$',
+    });
+    expect(colCache.decodeAddress('5')).to.deep.equal({
+      address: '5',
+      col: undefined,
+      row: 5,
+      $col$row: '$$5',
+    });
+  });
+
+  it('decodes whole row / column references without throwing', () => {
+    const rows = colCache.decodeEx("'My Sheet'!$1:$2");
+    expect(rows.top).to.equal(1);
+    expect(rows.bottom).to.equal(2);
+    expect(rows.sheetName).to.equal('My Sheet');
+    expect(Number.isNaN(rows.left)).to.equal(true);
+    expect(() => colCache.decodeEx('Sheet1!$A:$A')).to.not.throw();
+    expect(() => colCache.decode('1:1')).to.not.throw();
+  });
+
+  it('getAddress only uses the column when it is truthy', () => {
+    expect(colCache.getAddress('B2', 0)).to.deep.equal({
+      address: 'B2',
+      col: 2,
+      row: 2,
+      $col$row: '$B$2',
+    });
+  });
+});

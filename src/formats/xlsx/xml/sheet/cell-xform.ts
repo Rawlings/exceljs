@@ -1,12 +1,12 @@
-import utils from '../../../../utils/helpers/utils';
-import BaseXform from '../base-xform';
-import { Range } from '../../../../core/range';
-import * as Enums from '../../../../core/enums';
+import utils from '../../../../utils/helpers/utils.js';
+import BaseXform from '../base-xform.js';
+import { Range } from '../../../../core/range.js';
+import * as Enums from '../../../../core/enums.js';
 
-import RichTextXform from '../strings/rich-text-xform';
-import type { RichTextRunModel } from '../strings/rich-text-xform';
-import type XmlStream from '../../../../utils/stream/xml-stream';
-import type { SaxNode } from '../base-xform';
+import RichTextXform from '../strings/rich-text-xform.js';
+import type { RichTextRunModel } from '../strings/rich-text-xform.js';
+import type XmlStream from '../../../../utils/stream/xml-stream.js';
+import type { SaxNode } from '../base-xform.js';
 
 // Mirrors the runtime shape of a cell as it flows through prepare/render/
 // reconcile: fields get added, mutated and deleted as the value type is
@@ -35,7 +35,7 @@ export interface CellXformModel {
 }
 
 interface StyleManagerLike {
-  addStyleModel(style: Record<string, unknown>, effectiveType?: unknown): number;
+  addStyleModel(style: Record<string, unknown> | undefined, effectiveType?: unknown): number;
   getStyleModel(id: number): Record<string, unknown>;
 }
 
@@ -207,7 +207,7 @@ class CellXform extends BaseXform {
       case 'shared':
         attrs = {
           t: 'shared',
-          ref: model.ref ?? model.range?.range,
+          ref: model.ref || model.range?.range,
           si: model.si,
         };
         break;
@@ -490,8 +490,8 @@ class CellXform extends BaseXform {
         return true;
 
       case 'r':
-        this.model.value = this.model.value ?? {};
-        this.model.value.richText = this.model.value.richText ?? [];
+        this.model.value = this.model.value || {};
+        this.model.value.richText = this.model.value.richText || [];
         this.model.value.richText.push(this.parser.model);
         this.parser = undefined;
         this.currentNode = undefined;
@@ -507,15 +507,12 @@ class CellXform extends BaseXform {
   }
 
   override reconcile(model: CellXformModel, options: CellReconcileOptions) {
-    const style =
-      model.styleId !== undefined && options.styles
-        ? options.styles.getStyleModel(model.styleId)
-        : undefined;
+    const style = model.styleId && options.styles && options.styles.getStyleModel(model.styleId);
     if (style) {
       model.style = style;
     }
     if (model.styleId !== undefined) {
-      delete model.styleId;
+      model.styleId = undefined;
     }
 
     switch (model.type) {

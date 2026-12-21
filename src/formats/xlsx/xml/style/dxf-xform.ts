@@ -1,17 +1,17 @@
-import BaseXform from '../base-xform';
+import BaseXform from '../base-xform.js';
 
-import AlignmentXform from './alignment-xform';
-import type { AlignmentModel } from './alignment-xform';
-import BorderXform from './border-xform';
-import type { BorderModel } from './border-xform';
-import FillXform from './fill-xform';
-import type { FillModel } from './fill-xform';
-import FontXform from './font-xform';
-import NumFmtXform from './numfmt-xform';
-import ProtectionXform from './protection-xform';
-import type { ProtectionModel } from './protection-xform';
-import type XmlStream from '../../../../utils/stream/xml-stream';
-import type { SaxNode } from '../base-xform';
+import AlignmentXform from './alignment-xform.js';
+import type { AlignmentModel } from './alignment-xform.js';
+import BorderXform from './border-xform.js';
+import type { BorderModel } from './border-xform.js';
+import FillXform from './fill-xform.js';
+import type { FillModel } from './fill-xform.js';
+import FontXform from './font-xform.js';
+import NumFmtXform from './numfmt-xform.js';
+import ProtectionXform from './protection-xform.js';
+import type { ProtectionModel } from './protection-xform.js';
+import type XmlStream from '../../../../utils/stream/xml-stream.js';
+import type { SaxNode } from '../base-xform.js';
 
 // <xf numFmtId="[numFmtId]" fontId="[fontId]" fillId="[fillId]" borderId="[xf.borderId]" xfId="[xfId]">
 //   Optional <alignment>

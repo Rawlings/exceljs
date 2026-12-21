@@ -1,9 +1,9 @@
-import XmlStream from '../../../../utils/stream/xml-stream';
-import BaseXform from '../base-xform';
-import type { SaxNode } from '../base-xform';
+import XmlStream from '../../../../utils/stream/xml-stream.js';
+import BaseXform from '../base-xform.js';
+import type { SaxNode } from '../base-xform.js';
 
-import RelationshipXform from './relationship-xform';
-import type { RelationshipModel } from './relationship-xform';
+import RelationshipXform from './relationship-xform.js';
+import type { RelationshipModel } from './relationship-xform.js';
 
 class RelationshipsXform extends BaseXform {
   _values: RelationshipModel[] | undefined;

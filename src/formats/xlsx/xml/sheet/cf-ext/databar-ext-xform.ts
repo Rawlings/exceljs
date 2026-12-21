@@ -1,10 +1,10 @@
-import BaseXform from '../../base-xform';
-import CompositeXform from '../../composite-xform';
+import BaseXform from '../../base-xform.js';
+import CompositeXform from '../../composite-xform.js';
 
-import ColorXform, { type ColorModel } from '../../style/color-xform';
-import CfvoExtXform, { type CfvoExtModel } from './cfvo-ext-xform';
-import type XmlStream from '../../../../../utils/stream/xml-stream';
-import type { SaxNode } from '../../base-xform';
+import ColorXform, { type ColorModel } from '../../style/color-xform.js';
+import CfvoExtXform, { type CfvoExtModel } from './cfvo-ext-xform.js';
+import type XmlStream from '../../../../../utils/stream/xml-stream.js';
+import type { SaxNode } from '../../base-xform.js';
 
 export interface DatabarExtModel {
   cfvo: CfvoExtModel[];

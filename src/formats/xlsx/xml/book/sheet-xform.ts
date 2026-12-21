@@ -1,7 +1,7 @@
-import utils from '../../../../utils/helpers/utils';
-import BaseXform from '../base-xform';
-import type XmlStream from '../../../../utils/stream/xml-stream';
-import type { SaxNode } from '../base-xform';
+import utils from '../../../../utils/helpers/utils.js';
+import BaseXform from '../base-xform.js';
+import type XmlStream from '../../../../utils/stream/xml-stream.js';
+import type { SaxNode } from '../base-xform.js';
 
 export interface SheetModel {
   id: number;
